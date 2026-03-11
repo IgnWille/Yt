@@ -1,0 +1,192 @@
+{
+  "name": "YouTube Longform Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Generate YouTube Video",
+        "formDescription": "Enter a topic to generate a complete faceless YouTube video",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "e.g. Top 10 AI Tools That Will Replace Jobs in 2026"
+            },
+            {
+              "fieldLabel": "Duration (minutes)",
+              "fieldType": "number",
+              "requiredField": false,
+              "placeholder": "40"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "id": "trigger-1",
+      "name": "Video Request Form"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5555/generate",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "topic",
+              "value": "={{ $json['Topic'] }}"
+            },
+            {
+              "name": "duration_min",
+              "value": "={{ $json['Duration (minutes)'] || 40 }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 3600000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [450, 300],
+      "id": "start-pipeline",
+      "name": "Start Pipeline"
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [700, 300],
+      "id": "wait-1",
+      "name": "Wait 30s"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://localhost:5555/status/{{ $('Start Pipeline').item.json.job_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [950, 300],
+      "id": "check-status",
+      "name": "Check Status"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.status }}",
+              "value2": "complete",
+              "operation": "equal"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1200, 300],
+      "id": "is-complete",
+      "name": "Is Complete?"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "title",
+              "value": "={{ $json.result.title }}"
+            },
+            {
+              "name": "description",
+              "value": "={{ $json.result.description }}"
+            },
+            {
+              "name": "video_path",
+              "value": "={{ $json.result.video_path }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [1450, 200],
+      "id": "set-metadata",
+      "name": "Video Ready"
+    }
+  ],
+  "connections": {
+    "Video Request Form": {
+      "main": [
+        [
+          {
+            "node": "Start Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Wait 30s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30s": {
+      "main": [
+        [
+          {
+            "node": "Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Status": {
+      "main": [
+        [
+          {
+            "node": "Is Complete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Complete?": {
+      "main": [
+        [
+          {
+            "node": "Video Ready",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 30s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionTimeout": 7200
+  }
+}

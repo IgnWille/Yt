@@ -1,0 +1,23 @@
+# API keys
+config.env
+
+# Output videos and generated content
+output/
+
+# Test files
+test_*.mp4
+frame_*.png
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.Python
+
+# Virtual environments
+venv/
+env/
+
+# Temp files
+*.tmp
+*.log

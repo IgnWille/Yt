@@ -1,0 +1,9 @@
+flask==3.1.0
+requests==2.32.3
+openai-whisper==20240930
+python-dotenv==1.1.0
+Pillow==11.1.0
+pydub==0.25.1
+anthropic==0.52.0
+openai==1.68.0
+fal-client==0.5.9
