@@ -418,13 +418,21 @@ if __name__ == "__main__":
     import sys
 
     if len(sys.argv) < 2:
-        print("Usage: python pipeline.py \"Your video topic here\" [duration_min]")
+        print("Usage: python pipeline.py \"Topic\" [duration_min] [\"image style\"]")
         print()
-        print("Example: python pipeline.py \"Top 10 AI Tools That Will Replace Jobs in 2026\" 40")
+        print("Examples:")
+        print("  python pipeline.py \"WWII story\" 5 \"photorealistic, cinematic, 1940s WWII, muted tones, European forest, film grain\"")
+        print("  python pipeline.py \"AI business tips\" 40 \"clean corporate, flat design, blue tones, modern\"")
+        print("  python pipeline.py \"Bedtime story\" 10")
         sys.exit(1)
 
     topic = sys.argv[1]
     duration = int(sys.argv[2]) if len(sys.argv) > 2 else 40
+    image_style = sys.argv[3] if len(sys.argv) > 3 else ""
+
+    if image_style:
+        os.environ["IMAGE_BASE_STYLE"] = image_style
+        print(f"🎨 Image style: {image_style}")
 
     pipeline = YouTubePipeline()
     result = pipeline.run(topic, duration)
