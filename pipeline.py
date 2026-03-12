@@ -77,6 +77,11 @@ class YouTubePipeline:
 
         search_text = json.dumps(search_results, indent=2) if search_results else "No search results available."
 
+        # Story mode skips web research — Claude writes from knowledge
+        if os.getenv("VIDEO_TYPE") == "story":
+            print("    Story mode — skipping web research")
+            return f"Story premise: {topic}"
+
         system = self._load_prompt("research")
         user = f"Topic: {topic}\n\nSearch Results:\n{search_text}"
         brief = self._call_claude(system, user, max_tokens=4000)
@@ -93,12 +98,20 @@ class YouTubePipeline:
         print(f"📝 STEP 2: Writing script ({duration_min} min)")
         print(f"{'='*60}")
 
-        system = self._load_prompt("scriptwriter")
-        user = (
-            f"Topic: {topic}\n"
-            f"Target Duration: {duration_min} minutes\n\n"
-            f"Research Brief:\n{research_brief}"
-        )
+        # Choose prompt based on video type
+        if os.getenv("VIDEO_TYPE") == "story":
+            system = self._load_prompt("storyteller")
+            user = (
+                f"Story premise: {topic}\n"
+                f"Target Duration: {duration_min} minutes"
+            )
+        else:
+            system = self._load_prompt("scriptwriter")
+            user = (
+                f"Topic: {topic}\n"
+                f"Target Duration: {duration_min} minutes\n\n"
+                f"Research Brief:\n{research_brief}"
+            )
         raw = self._call_claude(system, user, max_tokens=16000)
 
         # Parse JSON from response
@@ -429,10 +442,18 @@ if __name__ == "__main__":
     topic = sys.argv[1]
     duration = int(sys.argv[2]) if len(sys.argv) > 2 else 40
     image_style = sys.argv[3] if len(sys.argv) > 3 else ""
+    video_type = sys.argv[4] if len(sys.argv) > 4 else "factual"  # "story" or "factual"
 
     if image_style:
         os.environ["IMAGE_BASE_STYLE"] = image_style
-        print(f"🎨 Image style: {image_style}")
+        print(f"Image style: {image_style}")
+
+    if video_type == "story":
+        os.environ["VIDEO_TYPE"] = "story"
+        print(f"Mode: Story")
+    else:
+        os.environ["VIDEO_TYPE"] = "factual"
+        print(f"Mode: Factual")
 
     pipeline = YouTubePipeline()
     result = pipeline.run(topic, duration)
