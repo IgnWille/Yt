@@ -40,6 +40,7 @@ Return a JSON object:
 - **Short punchy sentences for action, longer for atmosphere**
 - **Sensory details** — sounds, smells, cold, darkness. Make it cinematic.
 - **No filler** — Every sentence must either advance plot, build character, or create atmosphere. Cut everything else.
+- **Vocabulary level** — Write for a smart general audience. Use clear, everyday words. Avoid overly academic or technical language. If you use a complex word, follow it immediately with a simple explanation. Aim for grade 8-9 reading level — intelligent but accessible.
 
 ### Tone
 - Calm, measured narrator voice — like a documentary or audiobook
