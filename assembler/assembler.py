@@ -376,8 +376,14 @@ class VideoAssembler:
         durations = [get_duration(p) for p in clip_paths]
         td = transition_duration
 
+        # Short clips (<4s) get near-instant cut (0.05s), long clips get crossfade
+        def transition_dur(i):
+            """Return transition duration — near-zero for short clips, full for long."""
+            if durations[i] >= 4.0 and durations[i+1] >= 4.0:
+                return td  # full crossfade
+            return 0.05  # imperceptible, avoids xfade duration=0 crash
+
         # Build xfade filter chain
-        # Each clip input: [0][1][2]...
         n = len(clip_paths)
         inputs = []
         for p in clip_paths:
@@ -385,14 +391,16 @@ class VideoAssembler:
 
         # Build filter: chain xfade for each pair
         filter_parts = []
-        offset = durations[0] - td
-        filter_parts.append(f"[0:v][1:v]xfade=transition=fade:duration={td}:offset={offset:.3f}[v01]")
+        t = transition_dur(0)
+        offset = durations[0] - t
+        filter_parts.append(f"[0:v][1:v]xfade=transition=fade:duration={t}:offset={offset:.3f}[v01]")
 
         for i in range(2, n):
             prev = f"[v{str(i-2).zfill(2)}{str(i-1).zfill(2)}]" if i > 2 else "[v01]"
-            offset += durations[i-1] - td
+            t = transition_dur(i-1)
+            offset += durations[i-1] - t
             label = f"[v{str(i-1).zfill(2)}{str(i).zfill(2)}]"
-            filter_parts.append(f"{prev}[{i}:v]xfade=transition=fade:duration={td}:offset={offset:.3f}{label}")
+            filter_parts.append(f"{prev}[{i}:v]xfade=transition=fade:duration={t}:offset={offset:.3f}{label}")
 
         final_label = f"[v{str(n-2).zfill(2)}{str(n-1).zfill(2)}]" if n > 2 else "[v01]"
         filter_str = ";".join(filter_parts)
