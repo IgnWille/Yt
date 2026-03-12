@@ -26,6 +26,94 @@ from playwright.sync_api import sync_playwright
 # ── Subtitle styles ───────────────────────────────────────────────────────────
 
 STYLES = {
+
+    # 1. Clean — subtil, modern, Inter font. Standard dokumentär.
+    "clean": {
+        "font_family": "'Inter', 'DM Sans', 'Helvetica Neue', sans-serif",
+        "font_size": "48px",
+        "font_weight": "500",
+        "text_color": "#FFFFFF",
+        "highlight_color": "#FFD700",
+        "outline_color": "#000000",
+        "outline_width": "0px",
+        "shadow": "0px 2px 14px rgba(0,0,0,0.9)",
+        "line_height": "1.4",
+        "max_words": 4,
+        "bottom_offset": "100px",
+        "uppercase": False,
+        "pill_bg": "transparent",
+    },
+
+    # 2. Pill — halvtransparent bakgrund, ingen outline, Netflix-känsla
+    "pill": {
+        "font_family": "'Inter', 'DM Sans', sans-serif",
+        "font_size": "46px",
+        "font_weight": "500",
+        "text_color": "#FFFFFF",
+        "highlight_color": "#FFD700",
+        "outline_color": "#000000",
+        "outline_width": "0px",
+        "shadow": "none",
+        "line_height": "1.4",
+        "max_words": 4,
+        "bottom_offset": "100px",
+        "uppercase": False,
+        "pill_bg": "rgba(0,0,0,0.55)",
+    },
+
+    # 3. Cinematic — serif, tidlös, BBC/National Geographic-känsla
+    "cinematic": {
+        "font_family": "'Georgia', 'Times New Roman', serif",
+        "font_size": "46px",
+        "font_weight": "400",
+        "text_color": "#F5F0E8",
+        "highlight_color": "#D4A843",
+        "outline_color": "#000000",
+        "outline_width": "0px",
+        "shadow": "0px 2px 18px rgba(0,0,0,0.95), 0px 0px 6px rgba(0,0,0,0.7)",
+        "line_height": "1.5",
+        "max_words": 5,
+        "bottom_offset": "110px",
+        "uppercase": False,
+        "pill_bg": "transparent",
+    },
+
+    # 4. Bold — DM Sans bold, kraftfull men ren, bra för fakta-tunga videos
+    "bold": {
+        "font_family": "'DM Sans', 'Inter', sans-serif",
+        "font_size": "52px",
+        "font_weight": "700",
+        "text_color": "#FFFFFF",
+        "highlight_color": "#FFD700",
+        "outline_color": "#000000",
+        "outline_width": "0px",
+        "shadow": "0px 3px 16px rgba(0,0,0,0.95)",
+        "line_height": "1.35",
+        "max_words": 4,
+        "bottom_offset": "100px",
+        "uppercase": False,
+        "pill_bg": "transparent",
+    },
+
+    # 5. Warm — mjuk beige färg, Georgia italic, berättarkänsla
+    "warm": {
+        "font_family": "'Georgia', serif",
+        "font_size": "46px",
+        "font_weight": "400",
+        "font_style": "italic",
+        "text_color": "#FFF5E0",
+        "highlight_color": "#FFB347",
+        "outline_color": "#000000",
+        "outline_width": "0px",
+        "shadow": "0px 2px 20px rgba(0,0,0,0.95)",
+        "line_height": "1.5",
+        "max_words": 5,
+        "bottom_offset": "110px",
+        "uppercase": False,
+        "pill_bg": "transparent",
+    },
+
+    # Keep "default" as alias for clean
     "default": {
         "font_family": "'Inter', 'DM Sans', 'Helvetica Neue', sans-serif",
         "font_size": "48px",
@@ -37,38 +125,9 @@ STYLES = {
         "shadow": "0px 2px 14px rgba(0,0,0,0.9)",
         "line_height": "1.4",
         "max_words": 4,
-        "position": "bottom",
         "bottom_offset": "100px",
         "uppercase": False,
         "pill_bg": "transparent",
-    },
-    "highlight": {
-        "font_family": "'Montserrat', Arial Black, sans-serif",
-        "font_size": "64px",
-        "font_weight": "900",
-        "text_color": "#FFFFFF",
-        "highlight_color": "#FF6B35",   # orange highlight
-        "outline_color": "#000000",
-        "outline_width": "5px",
-        "shadow": "2px 2px 12px rgba(0,0,0,0.95)",
-        "line_height": "1.3",
-        "max_words": 4,
-        "position": "bottom",
-        "bottom_offset": "100px",
-    },
-    "minimal": {
-        "font_family": "Arial, sans-serif",
-        "font_size": "56px",
-        "font_weight": "700",
-        "text_color": "#FFFFFF",
-        "highlight_color": "#FFFFFF",
-        "outline_color": "#000000",
-        "outline_width": "3px",
-        "shadow": "1px 1px 4px rgba(0,0,0,0.8)",
-        "line_height": "1.3",
-        "max_words": 6,
-        "position": "bottom",
-        "bottom_offset": "80px",
     },
 }
 
@@ -175,9 +234,9 @@ def _build_srt_html(text: str, style: dict, video_w: int, video_h: int) -> str:
     bottom = style["bottom_offset"]
     uppercase = style.get("uppercase", False)
     pill_bg = style.get("pill_bg", "transparent")
+    font_style = style.get("font_style", "normal")
     text_transform = "uppercase" if uppercase else "none"
 
-    # Replace newlines with <br>
     text_html = text.replace("\n", "<br>")
 
     return f"""<!DOCTYPE html>
@@ -185,7 +244,7 @@ def _build_srt_html(text: str, style: dict, video_w: int, video_h: int) -> str:
 <head>
 <meta charset="UTF-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,700;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   * {{ margin: 0; padding: 0; box-sizing: border-box; }}
   html, body {{
@@ -205,18 +264,19 @@ def _build_srt_html(text: str, style: dict, video_w: int, video_h: int) -> str:
   .pill {{
     display: inline-block;
     background: {pill_bg};
-    border-radius: 12px;
-    padding: 8px 24px;
+    border-radius: 14px;
+    padding: 10px 32px;
   }}
   .text {{
     font-family: {font};
     font-size: {size};
     font-weight: {weight};
+    font-style: {font_style};
     color: {color};
     line-height: {style["line_height"]};
     -webkit-text-stroke: {outline_w} {outline};
     text-shadow: {shadow};
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     text-transform: {text_transform};
   }}
 </style>
