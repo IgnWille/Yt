@@ -27,6 +27,10 @@ class YouTubePipeline:
         self.fal_key = os.getenv("FAL_KEY")
         self.fal_model = os.getenv("FAL_MODEL", "fal-ai/flux/schnell")
         self.brave_key = os.getenv("BRAVE_API_KEY")
+        self.pexels_key = os.getenv("PEXELS_API_KEY", "")
+        # Make Pexels key available to pexels_fetcher module
+        if self.pexels_key:
+            os.environ["PEXELS_API_KEY"] = self.pexels_key
         self.output_dir = os.getenv("OUTPUT_DIR", "./output")
 
         self.prompts_dir = Path(__file__).parent / "prompts"
@@ -220,18 +224,66 @@ class YouTubePipeline:
         return output_path
 
     # =========================================
+    # Step 5b: Fetch Pexels Video Clips
+    # =========================================
+    def fetch_video_clips(self, scenes: list[dict], output_dir: str) -> list[dict]:
+        """
+        For scenes marked as video_clip=True, fetch a Pexels HD clip.
+        Returns updated scenes list with video_path set where successful.
+        """
+        from pexels_fetcher import fetch_scene_video
+        from dotenv import load_dotenv
+        load_dotenv("config.env", override=True)
+
+        video_scenes = [s for s in scenes if s.get("video_clip")]
+        if not video_scenes:
+            return scenes
+
+        print(f"\n{'='*60}")
+        print(f"🎬 STEP 5b: Fetching {len(video_scenes)} Pexels video clips")
+        print(f"{'='*60}")
+
+        cache_dir = os.path.join(output_dir, "pexels_cache")
+        os.makedirs(output_dir, exist_ok=True)
+
+        for scene in scenes:
+            if not scene.get("video_clip"):
+                continue
+
+            scene_id = scene["scene_id"]
+            clip_path = os.path.join(output_dir, f"{scene_id}_video.mp4")
+
+            if os.path.exists(clip_path):
+                scene["video_path"] = clip_path
+                continue
+
+            keywords = scene.get("video_keywords") or scene.get("image_prompt", "")[:50]
+            duration = scene.get("duration", 5.0)
+
+            result = fetch_scene_video(keywords, duration, clip_path, cache_dir=cache_dir)
+            if result:
+                scene["video_path"] = result
+
+        return scenes
+
+    # =========================================
     # Step 5: Generate Images
     # =========================================
     def generate_images(self, scenes: list[dict], output_dir: str) -> str:
         """Generate images for each scene using Flux via fal.ai."""
         print(f"\n{'='*60}")
-        print(f"🖼️ STEP 5: Generating {len(scenes)} images")
+        image_scenes = [s for s in scenes if not s.get("video_clip")]
+        print(f"🖼️ STEP 5: Generating {len(image_scenes)} images (skipping video_clip scenes)")
         print(f"{'='*60}")
 
         os.makedirs(output_dir, exist_ok=True)
         import fal_client
 
         for i, scene in enumerate(scenes):
+            # Skip scenes that use Pexels video clips
+            if scene.get("video_clip"):
+                continue
+
             img_path = os.path.join(output_dir, f"{scene['scene_id']}.png")
 
             # Skip if already generated (resume support)
@@ -317,15 +369,34 @@ class YouTubePipeline:
         for i, scene in enumerate(mapped):
             scene["ken_burns"] = KB_EFFECTS[i % len(KB_EFFECTS)]
 
+        # Mark every 3rd scene as video_clip (for Pexels), up to VIDEO_CLIP_COUNT max
+        video_clip_count = int(os.getenv("VIDEO_CLIP_COUNT", "6"))
+        marked = 0
+        for i, scene in enumerate(mapped):
+            if i % 3 == 1 and marked < video_clip_count:
+                scene["video_clip"] = True
+                # Extract short keyword from image_prompt for Pexels search
+                prompt = scene.get("image_prompt", "")
+                scene["video_keywords"] = " ".join(prompt.split()[:6])
+                marked += 1
+
+        # Fetch Pexels clips for video scenes (duration is now known)
+        mapped = self.fetch_video_clips(mapped, image_dir)
+
         # Generate clips
         tmpdir = tempfile.mkdtemp(prefix="yt_pipeline_")
         clips = []
         print(f"[3/6] Generating {len(mapped)} scene clips...")
         for i, scene in enumerate(mapped):
-            img = os.path.join(image_dir, f"{scene['scene_id']}.png")
             clip = os.path.join(tmpdir, f"clip_{i:04d}.mp4")
             try:
-                assembler.generate_scene_clip(scene, img, clip)
+                if scene.get("video_path") and os.path.exists(scene["video_path"]):
+                    # Video clip already trimmed/scaled by pexels_fetcher
+                    import shutil as _shutil
+                    _shutil.copy(scene["video_path"], clip)
+                else:
+                    img = os.path.join(image_dir, f"{scene['scene_id']}.png")
+                    assembler.generate_scene_clip(scene, img, clip)
                 clips.append(clip)
                 if (i + 1) % 10 == 0:
                     print(f"    Generated {i + 1}/{len(mapped)} clips...")
