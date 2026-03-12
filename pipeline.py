@@ -430,30 +430,33 @@ class YouTubePipeline:
 if __name__ == "__main__":
     import sys
 
-    if len(sys.argv) < 2:
-        print("Usage: python pipeline.py \"Topic\" [duration_min] [\"image style\"]")
-        print()
-        print("Examples:")
-        print("  python pipeline.py \"WWII story\" 5 \"photorealistic, cinematic, 1940s WWII, muted tones, European forest, film grain\"")
-        print("  python pipeline.py \"AI business tips\" 40 \"clean corporate, flat design, blue tones, modern\"")
-        print("  python pipeline.py \"Bedtime story\" 10")
-        sys.exit(1)
+    print("=" * 40)
+    print("  YouTube Automation Pipeline")
+    print("=" * 40)
 
-    topic = sys.argv[1]
-    duration = int(sys.argv[2]) if len(sys.argv) > 2 else 40
-    image_style = sys.argv[3] if len(sys.argv) > 3 else ""
-    video_type = sys.argv[4] if len(sys.argv) > 4 else "factual"  # "story" or "factual"
+    topic = input("\nTopic / Story premise:\n> ").strip()
+
+    type_input = input("\nType [s = story / f = factual] (default: f):\n> ").strip().lower()
+    video_type = "story" if type_input == "s" else "factual"
+
+    duration_input = input("\nDuration in minutes (default: 5):\n> ").strip()
+    duration = int(duration_input) if duration_input.isdigit() else 5
+
+    image_style = input("\nImage style (leave blank to skip):\n> ").strip()
+
+    print()
+    print(f"Topic:    {topic}")
+    print(f"Type:     {video_type}")
+    print(f"Duration: {duration} min")
+    print(f"Style:    {image_style or '(none)'}")
+    confirm = input("\nRun? [y/n]: ").strip().lower()
+    if confirm != "y":
+        print("Cancelled.")
+        sys.exit(0)
 
     if image_style:
         os.environ["IMAGE_BASE_STYLE"] = image_style
-        print(f"Image style: {image_style}")
-
-    if video_type == "story":
-        os.environ["VIDEO_TYPE"] = "story"
-        print(f"Mode: Story")
-    else:
-        os.environ["VIDEO_TYPE"] = "factual"
-        print(f"Mode: Factual")
+    os.environ["VIDEO_TYPE"] = video_type
 
     pipeline = YouTubePipeline()
     result = pipeline.run(topic, duration)
