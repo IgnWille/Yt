@@ -12,13 +12,22 @@ Return a JSON array of scenes:
   {
     "scene_id": 1,
     "text": "The exact narration text for this scene",
-    "image_prompt": "Detailed prompt for AI image generation",
+    "image_prompt": "Detailed prompt for AI image generation (used if no stock media found)",
+    "search_keywords": "3-6 specific keywords for stock video/photo search (no quotes, no commas)",
     "style": "cinematic | abstract | closeup | wide",
     "ken_burns": "zoom_in | zoom_out | pan_left | pan_right | pan_up",
     "duration_hint": "auto"
   }
 ]
 ```
+
+### Search Keywords Rules
+- `search_keywords` must be **concrete and specific** — things a camera can film
+- Focus on the physical subject of the scene, not abstract concepts
+- Good: `"frankincense resin burning stone bowl"`, `"olive branch close up sunlight"`, `"garlic bulbs wooden table"`
+- Bad: `"healing properties"`, `"ancient wisdom"`, `"biblical medicine"`
+- Match the FOCUS hint provided: if focus=objects → prioritize objects/nature; if focus=environments → wide scenes
+- Max 6 words, no punctuation
 
 ## Rules
 

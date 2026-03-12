@@ -28,9 +28,11 @@ class YouTubePipeline:
         self.fal_model = os.getenv("FAL_MODEL", "fal-ai/flux/schnell")
         self.brave_key = os.getenv("BRAVE_API_KEY")
         self.pexels_key = os.getenv("PEXELS_API_KEY", "")
-        # Make Pexels key available to pexels_fetcher module
+        self.pixabay_key = os.getenv("PIXABAY_API_KEY", "")
         if self.pexels_key:
             os.environ["PEXELS_API_KEY"] = self.pexels_key
+        if self.pixabay_key:
+            os.environ["PIXABAY_API_KEY"] = self.pixabay_key
         self.output_dir = os.getenv("OUTPUT_DIR", "./output")
 
         self.prompts_dir = Path(__file__).parent / "prompts"
@@ -136,7 +138,8 @@ class YouTubePipeline:
 
         system = self._load_prompt("scene_planner")
         script_text = json.dumps(script["script"], indent=2)
-        user = f"Script sections:\n{script_text}"
+        focus = os.getenv("VISUAL_FOCUS", "objects")
+        user = f"Visual focus: {focus}\n\nScript sections:\n{script_text}"
 
         raw = self._call_claude(system, user, max_tokens=16000)
         scenes = self._extract_json(raw)
@@ -224,46 +227,62 @@ class YouTubePipeline:
         return output_path
 
     # =========================================
-    # Step 5b: Fetch Pexels Video Clips
+    # Step 5b: Fetch Stock Media
     # =========================================
-    def fetch_video_clips(self, scenes: list[dict], output_dir: str) -> list[dict]:
+    def fetch_stock_media(self, scenes: list[dict], output_dir: str, video_target_pct: int = 50) -> list[dict]:
         """
-        For scenes marked as video_clip=True, fetch a Pexels HD clip.
-        Returns updated scenes list with video_path set where successful.
-        """
-        from pexels_fetcher import fetch_scene_video
-        from dotenv import load_dotenv
-        load_dotenv("config.env", override=True)
+        For each scene, try to find matching stock media (video or photo).
+        Uses quality-first cascade: Pexels video → Pexels photo → Pixabay video → Pixabay photo → AI fallback.
 
-        video_scenes = [s for s in scenes if s.get("video_clip")]
-        if not video_scenes:
-            return scenes
+        video_target_pct: soft target for how many scenes should be videos (0-100).
+                          Never sacrifices quality to hit the target.
+        """
+        from media_fetcher import fetch_scene_media
 
         print(f"\n{'='*60}")
-        print(f"🎬 STEP 5b: Fetching {len(video_scenes)} Pexels video clips")
+        print(f"STEP 5b: Fetching stock media (video target: {video_target_pct}%)")
         print(f"{'='*60}")
 
-        cache_dir = os.path.join(output_dir, "pexels_cache")
+        cache_dir = os.path.join(output_dir, "..", "media_cache")
+        cache_dir = os.path.abspath(cache_dir)
+        os.makedirs(cache_dir, exist_ok=True)
         os.makedirs(output_dir, exist_ok=True)
 
+        total = len(scenes)
+        video_target = round(total * video_target_pct / 100)
+        video_count = 0
+
         for scene in scenes:
-            if not scene.get("video_clip"):
-                continue
-
             scene_id = scene["scene_id"]
-            clip_path = os.path.join(output_dir, f"{scene_id}_video.mp4")
-
-            if os.path.exists(clip_path):
-                scene["video_path"] = clip_path
-                continue
-
-            keywords = scene.get("video_keywords") or scene.get("image_prompt", "")[:50]
+            keywords = scene.get("search_keywords") or " ".join(scene.get("image_prompt", "").split()[:6])
             duration = scene.get("duration", 5.0)
+            output_path = os.path.join(output_dir, f"{scene_id}_media")
 
-            result = fetch_scene_video(keywords, duration, clip_path, cache_dir=cache_dir)
-            if result:
-                scene["video_path"] = result
+            # Decide if we should prefer video for this scene
+            prefer_video = video_count < video_target
 
+            result = fetch_scene_media(
+                keywords=keywords,
+                duration=duration,
+                output_path=output_path,
+                prefer_video=prefer_video,
+                cache_dir=cache_dir,
+            )
+
+            if result["type"] == "video":
+                scene["media_type"] = "video"
+                scene["media_path"] = result["path"]
+                video_count += 1
+            elif result["type"] == "photo":
+                scene["media_type"] = "photo"
+                scene["media_path"] = result["path"]
+            else:
+                scene["media_type"] = "ai"
+                scene["media_path"] = None
+
+        ai_count = sum(1 for s in scenes if s.get("media_type") == "ai")
+        photo_count = sum(1 for s in scenes if s.get("media_type") == "photo")
+        print(f"    Videos: {video_count} | Photos: {photo_count} | AI: {ai_count} (target was {video_target_pct}% video)")
         return scenes
 
     # =========================================
@@ -272,16 +291,16 @@ class YouTubePipeline:
     def generate_images(self, scenes: list[dict], output_dir: str) -> str:
         """Generate images for each scene using Flux via fal.ai."""
         print(f"\n{'='*60}")
-        image_scenes = [s for s in scenes if not s.get("video_clip")]
-        print(f"🖼️ STEP 5: Generating {len(image_scenes)} images (skipping video_clip scenes)")
+        ai_scenes = [s for s in scenes if s.get("media_type") == "ai" or not s.get("media_type")]
+        print(f"STEP 5: Generating {len(ai_scenes)} AI images (stock media covers the rest)")
         print(f"{'='*60}")
 
         os.makedirs(output_dir, exist_ok=True)
         import fal_client
 
         for i, scene in enumerate(scenes):
-            # Skip scenes that use Pexels video clips
-            if scene.get("video_clip"):
+            # Skip scenes that already have stock media
+            if scene.get("media_type") in ("video", "photo"):
                 continue
 
             img_path = os.path.join(output_dir, f"{scene['scene_id']}.png")
@@ -369,19 +388,9 @@ class YouTubePipeline:
         for i, scene in enumerate(mapped):
             scene["ken_burns"] = KB_EFFECTS[i % len(KB_EFFECTS)]
 
-        # Mark every 3rd scene as video_clip (for Pexels), up to VIDEO_CLIP_COUNT max
-        video_clip_count = int(os.getenv("VIDEO_CLIP_COUNT", "6"))
-        marked = 0
-        for i, scene in enumerate(mapped):
-            if i % 3 == 1 and marked < video_clip_count:
-                scene["video_clip"] = True
-                # Extract short keyword from image_prompt for Pexels search
-                prompt = scene.get("image_prompt", "")
-                scene["video_keywords"] = " ".join(prompt.split()[:6])
-                marked += 1
-
-        # Fetch Pexels clips for video scenes (duration is now known)
-        mapped = self.fetch_video_clips(mapped, image_dir)
+        # Fetch stock media (video target from env)
+        video_target_pct = int(os.getenv("VIDEO_TARGET_PCT", "50"))
+        mapped = self.fetch_stock_media(mapped, image_dir, video_target_pct)
 
         # Generate clips
         tmpdir = tempfile.mkdtemp(prefix="yt_pipeline_")
@@ -389,12 +398,18 @@ class YouTubePipeline:
         print(f"[3/6] Generating {len(mapped)} scene clips...")
         for i, scene in enumerate(mapped):
             clip = os.path.join(tmpdir, f"clip_{i:04d}.mp4")
+            media_type = scene.get("media_type", "ai")
+            media_path = scene.get("media_path")
             try:
-                if scene.get("video_path") and os.path.exists(scene["video_path"]):
-                    # Video clip already trimmed/scaled by pexels_fetcher
+                if media_type == "video" and media_path and os.path.exists(media_path):
+                    # Stock video: already trimmed/scaled, use directly
                     import shutil as _shutil
-                    _shutil.copy(scene["video_path"], clip)
+                    _shutil.copy(media_path, clip)
+                elif media_type == "photo" and media_path and os.path.exists(media_path):
+                    # Stock photo: apply Ken Burns same as AI image
+                    assembler.generate_scene_clip(scene, media_path, clip)
                 else:
+                    # AI generated image
                     img = os.path.join(image_dir, f"{scene['scene_id']}.png")
                     assembler.generate_scene_clip(scene, img, clip)
                 clips.append(clip)
@@ -554,11 +569,19 @@ if __name__ == "__main__":
 
     image_style = input("\nImage style (leave blank to skip):\n> ").strip()
 
+    focus_input = input("\nVisual focus [objects / environments / people] (default: objects):\n> ").strip().lower()
+    focus = focus_input if focus_input in ("objects", "environments", "people") else "objects"
+
+    video_pct_input = input("\nTarget % of scenes as video clips (0-100, default: 50):\n> ").strip()
+    video_pct = int(video_pct_input) if video_pct_input.isdigit() else 50
+
     print()
     print(f"Topic:    {topic}")
     print(f"Type:     {video_type}")
     print(f"Duration: {duration} min")
     print(f"Style:    {image_style or '(none)'}")
+    print(f"Focus:    {focus}")
+    print(f"Video %:  {video_pct}% (soft target)")
     confirm = input("\nRun? [y/n]: ").strip().lower()
     if confirm != "y":
         print("Cancelled.")
@@ -567,6 +590,8 @@ if __name__ == "__main__":
     if image_style:
         os.environ["IMAGE_BASE_STYLE"] = image_style
     os.environ["VIDEO_TYPE"] = video_type
+    os.environ["VISUAL_FOCUS"] = focus
+    os.environ["VIDEO_TARGET_PCT"] = str(video_pct)
 
     pipeline = YouTubePipeline()
     result = pipeline.run(topic, duration)
