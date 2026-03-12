@@ -49,7 +49,18 @@ Return a JSON array of scenes:
 - Format: "[Subject and action], [setting details], [lighting], [color palette], [base style tag]"
 - **NEVER include text, numbers, charts, graphs, infographics or UI elements in prompts** — AI cannot render these and they always look broken
 - Avoid faces/people unless necessary (faceless channel) — focus on hands, objects, environments
-- Avoid faces/people unless necessary (faceless channel)
+
+### Making Images Cinematic and Dramatic
+Every prompt MUST include at least 3 of these elements to avoid boring, flat images:
+- **Dramatic lighting**: raking side light, single candle casting long shadows, golden hour beam cutting through dust, shaft of light through narrow window
+- **Atmosphere**: dust particles floating in light, wisps of smoke, rising steam, morning mist, candleflicker
+- **Extreme angles**: extreme close-up of texture, macro detail, low angle looking up, overhead bird's eye
+- **Depth**: shallow depth of field, blurred background, sharp foreground detail fading into bokeh
+- **Texture focus**: every crack, grain, fiber, crystal facet described in detail
+- **Color drama**: deep shadows contrasting with warm highlights, rich jewel tones against dark backgrounds
+
+BAD prompt (boring, flat): "Garlic bulbs on wooden table, natural lighting"
+GOOD prompt (cinematic): "Extreme macro close-up of a single garlic bulb, papery translucent skin glowing amber as raking side light cuts across it, deep shadows carving each ridge and curve, cracked ancient stone surface beneath, dust motes suspended in beam of warm light, razor-sharp depth of field"
 
 ### Visual Variety
 Alternate between these visual types to keep it engaging:
