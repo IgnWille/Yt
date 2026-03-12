@@ -50,17 +50,18 @@ Return a JSON array of scenes:
 - **NEVER include text, numbers, charts, graphs, infographics or UI elements in prompts** — AI cannot render these and they always look broken
 - Avoid faces/people unless necessary (faceless channel) — focus on hands, objects, environments
 
-### Making Images Cinematic and Dramatic
-Every prompt MUST include at least 3 of these elements to avoid boring, flat images:
-- **Dramatic lighting**: raking side light, single candle casting long shadows, golden hour beam cutting through dust, shaft of light through narrow window
-- **Atmosphere**: dust particles floating in light, wisps of smoke, rising steam, morning mist, candleflicker
-- **Extreme angles**: extreme close-up of texture, macro detail, low angle looking up, overhead bird's eye
-- **Depth**: shallow depth of field, blurred background, sharp foreground detail fading into bokeh
-- **Texture focus**: every crack, grain, fiber, crystal facet described in detail
-- **Color drama**: deep shadows contrasting with warm highlights, rich jewel tones against dark backgrounds
+### Making Images Visually Engaging
+Every prompt should feel like a frame from a high-quality documentary — calm and authentic, but never flat or boring. Include at least 2 of these subtle enhancements:
+- **Soft directional light**: warm side light, gentle window light, soft candlelight — never flat frontal lighting
+- **Subtle atmosphere**: a hint of dust in the air, faint steam rising, soft morning haze — nothing overdone
+- **Interesting angle**: slight close-up, gentle macro detail, low or overhead angle — vary it across scenes
+- **Depth**: soft background blur, one sharp foreground element — creates visual richness without drama
+- **Texture**: describe the surface — rough stone, aged wood grain, translucent resin — makes images feel real
 
-BAD prompt (boring, flat): "Garlic bulbs on wooden table, natural lighting"
-GOOD prompt (cinematic): "Extreme macro close-up of a single garlic bulb, papery translucent skin glowing amber as raking side light cuts across it, deep shadows carving each ridge and curve, cracked ancient stone surface beneath, dust motes suspended in beam of warm light, razor-sharp depth of field"
+Keep the tone calm, warm and documentary-like. No extreme effects, no Hollywood drama.
+
+BAD prompt (flat): "Garlic bulbs on wooden table, natural lighting"
+GOOD prompt (engaging): "Close-up of garlic bulbs on aged wooden surface, warm side light catching the papery translucent skin, soft shadows, shallow depth of field, dust motes in background light, calm documentary feel"
 
 ### Visual Variety
 Alternate between these visual types to keep it engaging:
