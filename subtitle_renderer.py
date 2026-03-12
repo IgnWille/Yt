@@ -27,14 +27,14 @@ from playwright.sync_api import sync_playwright
 
 STYLES = {
     "default": {
-        "font_family": "Arial Black, Arial, sans-serif",
-        "font_size": "62px",
-        "font_weight": "900",
+        "font_family": "'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
+        "font_size": "54px",
+        "font_weight": "700",
         "text_color": "#FFFFFF",
         "highlight_color": "#FFD700",   # gold highlight for current word
         "outline_color": "#000000",
-        "outline_width": "4px",
-        "shadow": "3px 3px 8px rgba(0,0,0,0.9)",
+        "outline_width": "1.5px",
+        "shadow": "0px 2px 12px rgba(0,0,0,0.85), 0px 0px 4px rgba(0,0,0,0.6)",
         "line_height": "1.3",
         "max_words": 4,  # words shown at once
         "position": "bottom",  # bottom or center
@@ -128,6 +128,8 @@ def _build_html(words_chunk: list[dict], current_word_idx: int, style: dict, vid
     -webkit-text-stroke: {outline_w} {outline};
     text-shadow: {shadow};
     white-space: pre-wrap;
+    letter-spacing: 0.02em;
+    margin: 0 6px;
   }}
   .word.current {{
     color: {highlight};
