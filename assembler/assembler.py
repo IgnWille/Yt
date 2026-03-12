@@ -349,51 +349,75 @@ class VideoAssembler:
             output_path,
         ]
 
-        # Only fade on scenes >= 4s — short scenes get hard cuts
-        use_fade = duration >= 4.0
-        fade_frames = int(0.25 * self.fps) if use_fade else 0
-        black = Image.new("RGB", (W, H), (0, 0, 0))
-
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
         for i in range(total_frames):
-            frame = get_frame(i)
-
-            if use_fade:
-                if i < fade_frames:
-                    alpha = i / fade_frames
-                    frame = Image.blend(black, frame, alpha)
-                elif i >= total_frames - fade_frames:
-                    alpha = (total_frames - 1 - i) / fade_frames
-                    frame = Image.blend(black, frame, alpha)
-
-            proc.stdin.write(frame.tobytes())
+            proc.stdin.write(get_frame(i).tobytes())
         proc.stdin.close()
         proc.wait()
         if proc.returncode != 0:
             raise subprocess.CalledProcessError(proc.returncode, cmd, stderr=proc.stderr.read().decode())
 
-    def concatenate_clips(self, clip_paths: list[str], output_path: str):
-        """Concatenate scene clips into one video using FFmpeg concat demuxer."""
+    def concatenate_clips(self, clip_paths: list[str], output_path: str, transition_duration: float = 0.3):
+        """Concatenate clips with smooth crossfade transitions using xfade."""
         print("[4/6] Concatenating scene clips...")
 
-        concat_file = output_path + ".concat.txt"
-        with open(concat_file, "w") as f:
-            for path in clip_paths:
-                safe = path.replace("\\", "/")
-                f.write(f"file '{safe}'\n")
+        if len(clip_paths) == 1:
+            import shutil
+            shutil.copy(clip_paths[0], output_path)
+            return
+
+        # Get duration of each clip
+        def get_duration(path):
+            cmd = ["ffprobe", "-v", "quiet", "-show_entries", "format=duration",
+                   "-of", "default=noprint_wrappers=1:nokey=1", path]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            return float(result.stdout.strip())
+
+        durations = [get_duration(p) for p in clip_paths]
+        td = transition_duration
+
+        # Build xfade filter chain
+        # Each clip input: [0][1][2]...
+        n = len(clip_paths)
+        inputs = []
+        for p in clip_paths:
+            inputs += ["-i", p]
+
+        # Build filter: chain xfade for each pair
+        filter_parts = []
+        offset = durations[0] - td
+        filter_parts.append(f"[0:v][1:v]xfade=transition=fade:duration={td}:offset={offset:.3f}[v01]")
+
+        for i in range(2, n):
+            prev = f"[v{str(i-2).zfill(2)}{str(i-1).zfill(2)}]" if i > 2 else "[v01]"
+            offset += durations[i-1] - td
+            label = f"[v{str(i-1).zfill(2)}{str(i).zfill(2)}]"
+            filter_parts.append(f"{prev}[{i}:v]xfade=transition=fade:duration={td}:offset={offset:.3f}{label}")
+
+        final_label = f"[v{str(n-2).zfill(2)}{str(n-1).zfill(2)}]" if n > 2 else "[v01]"
+        filter_str = ";".join(filter_parts)
 
         cmd = [
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-f", "concat",
-            "-safe", "0",
-            "-i", concat_file,
-            "-c", "copy",
+        ] + inputs + [
+            "-filter_complex", filter_str,
+            "-map", final_label,
+            "-c:v", "libx264", "-preset", "fast", "-pix_fmt", "yuv420p",
             output_path,
         ]
+
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
             print(f"    Concat error: {result.stderr[:500]}")
-        os.remove(concat_file)
+            # Fallback to simple concat
+            concat_file = output_path + ".concat.txt"
+            with open(concat_file, "w") as f:
+                for path in clip_paths:
+                    f.write(f"file '{os.path.abspath(path).replace(chr(92), '/')}'\n")
+            subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                           "-f", "concat", "-safe", "0", "-i", concat_file,
+                           "-c", "copy", output_path], capture_output=True)
+            os.remove(concat_file)
 
     def add_subtitles(self, video_path: str, voiceover_path: str, output_path: str):
         """Generate and burn subtitles using Whisper transcription + ASS format."""
