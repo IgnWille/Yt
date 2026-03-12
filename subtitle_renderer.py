@@ -27,18 +27,20 @@ from playwright.sync_api import sync_playwright
 
 STYLES = {
     "default": {
-        "font_family": "'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
-        "font_size": "54px",
-        "font_weight": "700",
+        "font_family": "'Inter', 'DM Sans', 'Helvetica Neue', sans-serif",
+        "font_size": "48px",
+        "font_weight": "500",
         "text_color": "#FFFFFF",
-        "highlight_color": "#FFD700",   # gold highlight for current word
+        "highlight_color": "#FFD700",
         "outline_color": "#000000",
-        "outline_width": "1.5px",
-        "shadow": "0px 2px 12px rgba(0,0,0,0.85), 0px 0px 4px rgba(0,0,0,0.6)",
-        "line_height": "1.3",
-        "max_words": 4,  # words shown at once
-        "position": "bottom",  # bottom or center
+        "outline_width": "0px",
+        "shadow": "0px 2px 14px rgba(0,0,0,0.9)",
+        "line_height": "1.4",
+        "max_words": 4,
+        "position": "bottom",
         "bottom_offset": "100px",
+        "uppercase": False,
+        "pill_bg": "transparent",
     },
     "highlight": {
         "font_family": "'Montserrat', Arial Black, sans-serif",
@@ -98,10 +100,16 @@ def _build_html(words_chunk: list[dict], current_word_idx: int, style: dict, vid
 
     words_html = " ".join(spans)
 
+    uppercase = style.get("uppercase", False)
+    pill_bg = style.get("pill_bg", "transparent")
+    text_transform = "uppercase" if uppercase else "none"
+
     return f"""<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
   * {{ margin: 0; padding: 0; box-sizing: border-box; }}
   html, body {{
@@ -118,6 +126,12 @@ def _build_html(words_chunk: list[dict], current_word_idx: int, style: dict, vid
     text-align: center;
     padding: 0 80px;
   }}
+  .pill {{
+    display: inline-block;
+    background: {pill_bg};
+    border-radius: 12px;
+    padding: 8px 24px;
+  }}
   .word {{
     display: inline;
     font-family: {font};
@@ -128,8 +142,9 @@ def _build_html(words_chunk: list[dict], current_word_idx: int, style: dict, vid
     -webkit-text-stroke: {outline_w} {outline};
     text-shadow: {shadow};
     white-space: pre-wrap;
-    letter-spacing: 0.02em;
-    margin: 0 6px;
+    letter-spacing: 0.04em;
+    text-transform: {text_transform};
+    margin: 0 5px;
   }}
   .word.current {{
     color: {highlight};
@@ -138,7 +153,79 @@ def _build_html(words_chunk: list[dict], current_word_idx: int, style: dict, vid
 </head>
 <body>
   <div class="subtitle-container">
-    <p>{words_html}</p>
+    <div class="pill">
+      <p>{words_html}</p>
+    </div>
+  </div>
+</body>
+</html>"""
+
+
+# ── SRT HTML builder ─────────────────────────────────────────────────────────
+
+def _build_srt_html(text: str, style: dict, video_w: int, video_h: int) -> str:
+    """Build HTML for a full SRT subtitle block (no word highlighting)."""
+    font = style["font_family"]
+    size = style["font_size"]
+    weight = style["font_weight"]
+    color = style["text_color"]
+    outline = style["outline_color"]
+    outline_w = style["outline_width"]
+    shadow = style["shadow"]
+    bottom = style["bottom_offset"]
+    uppercase = style.get("uppercase", False)
+    pill_bg = style.get("pill_bg", "transparent")
+    text_transform = "uppercase" if uppercase else "none"
+
+    # Replace newlines with <br>
+    text_html = text.replace("\n", "<br>")
+
+    return f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+  html, body {{
+    width: {video_w}px;
+    height: {video_h}px;
+    background: transparent;
+    overflow: hidden;
+  }}
+  .subtitle-container {{
+    position: absolute;
+    bottom: {bottom};
+    left: 0;
+    right: 0;
+    text-align: center;
+    padding: 0 80px;
+  }}
+  .pill {{
+    display: inline-block;
+    background: {pill_bg};
+    border-radius: 12px;
+    padding: 8px 24px;
+  }}
+  .text {{
+    font-family: {font};
+    font-size: {size};
+    font-weight: {weight};
+    color: {color};
+    line-height: {style["line_height"]};
+    -webkit-text-stroke: {outline_w} {outline};
+    text-shadow: {shadow};
+    letter-spacing: 0.04em;
+    text-transform: {text_transform};
+  }}
+</style>
+</head>
+<body>
+  <div class="subtitle-container">
+    <div class="pill">
+      <p class="text">{text_html}</p>
+    </div>
   </div>
 </body>
 </html>"""
