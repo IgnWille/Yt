@@ -13,7 +13,7 @@ Return a JSON array of scenes:
     "scene_id": 1,
     "text": "The exact narration text for this scene",
     "image_prompt": "Detailed prompt for AI image generation",
-    "style": "cinematic | infographic | abstract | stock",
+    "style": "cinematic | abstract | closeup | wide",
     "ken_burns": "zoom_in | zoom_out | pan_left | pan_right | pan_up",
     "duration_hint": "auto"
   }
@@ -38,19 +38,27 @@ Return a JSON array of scenes:
 - NEVER mix styles — no fantasy, no modern, no bright colors if the story is dark/historical
 - Keep season and time of day consistent unless the story explicitly changes them
 - Format: "[Subject and action], [setting details], [lighting], [color palette], [base style tag]"
-- Avoid text in images (AI is bad at rendering text — we add captions in post)
+- **NEVER include text, numbers, charts, graphs, infographics or UI elements in prompts** — AI cannot render these and they always look broken
+- Avoid faces/people unless necessary (faceless channel) — focus on hands, objects, environments
 - Avoid faces/people unless necessary (faceless channel)
 
 ### Visual Variety
 Alternate between these visual types to keep it engaging:
 - **Hero shots** — Big cinematic images for key moments
-- **Data/stats** — Clean infographic-style visuals for numbers
 - **Abstract/conceptual** — For philosophical or emotional moments
-- **Tech/UI** — Screenshots, dashboards, code for tech content
-- **Comparison** — Split-screen style for before/after or vs content
+- **Close-ups** — Hands, objects, textures, details
+- **Wide establishing shots** — Landscapes, cityscapes, environments
+- **Action scenes** — People doing things, movement, energy
+
+**NEVER generate:**
+- Infographics, charts, graphs, dashboards
+- Text overlays, labels, numbers, statistics, percentages
+- UI screenshots, code, tech interfaces
+- Split-screen comparisons
+AI cannot render text or numbers — they always look broken and unprofessional.
 
 ### Ken Burns Direction
-- **static** — Use for 30-40% of scenes! Clean, professional, no movement. Best for data/stats, UI screenshots, infographics
+- **static** — Use for 30-40% of scenes! Clean, professional, no movement. Best for close-ups, dramatic moments
 - **zoom_in** — SUBTLE slow zoom. For dramatic reveals, building tension. Use sparingly (15-20%)
 - **zoom_out** — SUBTLE slow zoom out. For establishing shots, showing scale (10-15%)
 - **pan_left/right** — Very gentle pan. For landscapes, timelines (10-15%)
