@@ -63,7 +63,7 @@ def _video_duration(path: str) -> float:
 
 
 def _trim_and_scale_video(src: str, dest: str, duration: float, start: float = 2.0) -> str:
-    """Trim to `duration` seconds and scale/crop to 1920x1080."""
+    """Trim to `duration` seconds starting at `start` and scale/crop to 1920x1080."""
     subprocess.run([
         "ffmpeg", "-y",
         "-ss", str(start), "-i", src,
@@ -74,6 +74,17 @@ def _trim_and_scale_video(src: str, dest: str, duration: float, start: float = 2
         dest,
     ], capture_output=True, check=True)
     return dest
+
+
+def _pick_start_offset(clip_duration: float, scene_duration: float, scene_index: int) -> float:
+    """Pick a varied start offset so repeated clips from same source look different."""
+    usable = max(0.0, clip_duration - scene_duration - 1.0)
+    if usable <= 0:
+        return 0.0
+    # Spread starts evenly across the usable range based on scene index
+    import math
+    offset = (scene_index * 7.3) % usable  # 7.3 = irrational-ish spread
+    return round(offset, 1)
 
 
 def _photo_to_clip(src: str, dest: str, duration: float) -> str:
@@ -92,21 +103,29 @@ def _photo_to_clip(src: str, dest: str, duration: float) -> str:
 
 # ── Pexels ────────────────────────────────────────────────────────────────────
 
-def _pexels_video(keywords: str, duration: float, dest: str, cache_dir: str) -> str | None:
+def _pexels_video(keywords: str, duration: float, dest: str, cache_dir: str,
+                  scene_index: int = 0, used_ids: set = None) -> str | None:
     key = _pexels_key()
     if not key:
         return None
+    if used_ids is None:
+        used_ids = set()
     try:
         resp = requests.get(
             "https://api.pexels.com/videos/search",
             headers={"Authorization": key},
-            params={"query": keywords, "per_page": 8, "orientation": "landscape", "size": "large"},
+            params={"query": keywords, "per_page": 15, "orientation": "landscape", "size": "large"},
             timeout=15,
         )
         resp.raise_for_status()
         videos = resp.json().get("videos", [])
 
         for video in videos:
+            vid_id = f"pexels_v_{video['id']}"
+            # Skip if already used by another scene
+            if vid_id in used_ids:
+                continue
+
             files = [f for f in video.get("video_files", [])
                      if f.get("file_type") == "video/mp4" and f.get("width", 0) >= MIN_VIDEO_WIDTH]
             if not files:
@@ -114,15 +133,18 @@ def _pexels_video(keywords: str, duration: float, dest: str, cache_dir: str) -> 
             files.sort(key=lambda f: abs(f.get("width", 0) - 1920))
             best = files[0]
 
-            raw = os.path.join(cache_dir, f"pexels_v_{video['id']}.mp4")
+            raw = os.path.join(cache_dir, f"{vid_id}.mp4")
             if not os.path.exists(raw):
                 _download(best["link"], raw)
 
-            if _video_duration(raw) < duration + 2.0:
+            clip_dur = _video_duration(raw)
+            if clip_dur < duration + 1.0:
                 continue
 
-            _trim_and_scale_video(raw, dest, duration)
-            print(f"    [media] Pexels VIDEO: {keywords} ({best.get('width')}x{best.get('height')})")
+            start = _pick_start_offset(clip_dur, duration, scene_index)
+            _trim_and_scale_video(raw, dest, duration, start)
+            used_ids.add(vid_id)
+            print(f"    [media] Pexels VIDEO: {keywords} ({best.get('width')}x{best.get('height')}, start={start}s)")
             return dest
 
     except Exception as e:
@@ -167,15 +189,18 @@ def _pexels_photo(keywords: str, duration: float, dest: str, cache_dir: str) -> 
 
 # ── Pixabay ───────────────────────────────────────────────────────────────────
 
-def _pixabay_video(keywords: str, duration: float, dest: str, cache_dir: str) -> str | None:
+def _pixabay_video(keywords: str, duration: float, dest: str, cache_dir: str,
+                   scene_index: int = 0, used_ids: set = None) -> str | None:
     key = _pixabay_key()
     if not key:
         return None
+    if used_ids is None:
+        used_ids = set()
     try:
         resp = requests.get(
             "https://pixabay.com/api/videos/",
             params={
-                "key": key, "q": keywords, "per_page": 8,
+                "key": key, "q": keywords, "per_page": 15,
                 "video_type": "film", "orientation": "horizontal",
             },
             timeout=15,
@@ -184,18 +209,24 @@ def _pixabay_video(keywords: str, duration: float, dest: str, cache_dir: str) ->
         hits = resp.json().get("hits", [])
 
         for hit in hits:
+            vid_id = f"pixabay_v_{hit['id']}"
+            if vid_id in used_ids:
+                continue
+
             videos = hit.get("videos", {})
-            # Try large (1920) then medium (1280)
             for size in ("large", "medium"):
                 v = videos.get(size, {})
                 if v.get("width", 0) >= MIN_VIDEO_WIDTH and v.get("url"):
-                    raw = os.path.join(cache_dir, f"pixabay_v_{hit['id']}_{size}.mp4")
+                    raw = os.path.join(cache_dir, f"{vid_id}_{size}.mp4")
                     if not os.path.exists(raw):
                         _download(v["url"], raw)
-                    if _video_duration(raw) < duration + 2.0:
+                    clip_dur = _video_duration(raw)
+                    if clip_dur < duration + 1.0:
                         continue
-                    _trim_and_scale_video(raw, dest, duration)
-                    print(f"    [media] Pixabay VIDEO: {keywords} ({v['width']}x{v.get('height')})")
+                    start = _pick_start_offset(clip_dur, duration, scene_index)
+                    _trim_and_scale_video(raw, dest, duration, start)
+                    used_ids.add(vid_id)
+                    print(f"    [media] Pixabay VIDEO: {keywords} ({v['width']}x{v.get('height')}, start={start}s)")
                     return dest
 
     except Exception as e:
@@ -242,12 +273,18 @@ def _pixabay_photo(keywords: str, duration: float, dest: str, cache_dir: str) ->
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
+# Track which raw clips have been used and how many times
+_clip_usage: dict[str, int] = {}
+
+
 def fetch_scene_media(
     keywords: str,
     duration: float,
     output_path: str,
     prefer_video: bool = True,
     cache_dir: str = "output/media_cache",
+    scene_index: int = 0,
+    used_clip_ids: set = None,
 ) -> dict:
     """
     Fetch the best available media for a scene.
@@ -264,9 +301,12 @@ def fetch_scene_media(
     video_dest = base + "_stock.mp4"
     photo_dest = base + "_stock.jpg"  # just copies raw photo path
 
+    if used_clip_ids is None:
+        used_clip_ids = set()
+
     if prefer_video:
         # 1. Pexels video
-        r = _pexels_video(keywords, duration, video_dest, cache_dir)
+        r = _pexels_video(keywords, duration, video_dest, cache_dir, scene_index, used_clip_ids)
         if r:
             return {"type": "video", "path": r}
 
@@ -276,7 +316,7 @@ def fetch_scene_media(
             return {"type": "photo", "path": r}
 
         # 3. Pixabay video
-        r = _pixabay_video(keywords, duration, video_dest, cache_dir)
+        r = _pixabay_video(keywords, duration, video_dest, cache_dir, scene_index, used_clip_ids)
         if r:
             return {"type": "video", "path": r}
 
@@ -286,7 +326,7 @@ def fetch_scene_media(
             return {"type": "photo", "path": r}
 
     else:
-        # Photo-first cascade (same sources, photos before videos)
+        # Photo-first cascade
         r = _pexels_photo(keywords, duration, photo_dest, cache_dir)
         if r:
             return {"type": "photo", "path": r}
@@ -295,11 +335,11 @@ def fetch_scene_media(
         if r:
             return {"type": "photo", "path": r}
 
-        r = _pexels_video(keywords, duration, video_dest, cache_dir)
+        r = _pexels_video(keywords, duration, video_dest, cache_dir, scene_index, used_clip_ids)
         if r:
             return {"type": "video", "path": r}
 
-        r = _pixabay_video(keywords, duration, video_dest, cache_dir)
+        r = _pixabay_video(keywords, duration, video_dest, cache_dir, scene_index, used_clip_ids)
         if r:
             return {"type": "video", "path": r}
 

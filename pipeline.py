@@ -251,8 +251,9 @@ class YouTubePipeline:
         total = len(scenes)
         video_target = round(total * video_target_pct / 100)
         video_count = 0
+        used_clip_ids = set()  # shared across all scenes to avoid duplicate clips
 
-        for scene in scenes:
+        for i, scene in enumerate(scenes):
             scene_id = scene["scene_id"]
             keywords = scene.get("search_keywords") or " ".join(scene.get("image_prompt", "").split()[:6])
             duration = scene.get("duration", 5.0)
@@ -267,6 +268,8 @@ class YouTubePipeline:
                 output_path=output_path,
                 prefer_video=prefer_video,
                 cache_dir=cache_dir,
+                scene_index=i,
+                used_clip_ids=used_clip_ids,
             )
 
             if result["type"] == "video":
