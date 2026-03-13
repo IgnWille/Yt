@@ -204,8 +204,16 @@ class YouTubePipeline:
         sf.write(wav_path, combined, sample_rate)
 
         import subprocess
+        import imageio_ffmpeg
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
         subprocess.run([
-            "ffmpeg", "-y", "-i", wav_path,
+            ffmpeg, "-y", "-i", wav_path,
+            "-af", (
+                "highpass=f=120,"
+                "equalizer=f=250:width_type=o:width=2:g=-5,"
+                "equalizer=f=3500:width_type=o:width=2:g=-4,"
+                "equalizer=f=8000:width_type=o:width=2:g=-3"
+            ),
             "-c:a", "libmp3lame", "-b:a", "192k",
             output_path,
         ], capture_output=True, check=True)
