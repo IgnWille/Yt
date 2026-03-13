@@ -26,16 +26,22 @@ Return a JSON array of scenes:
 - Don't worry about being too specific — if stock media doesn't find a match, AI image generation handles it automatically
 - Max 5 words, no punctuation, no quotes
 
-**Good examples (precise, matches narration):**
-- `"submarine descending deep ocean darkness"` — narration about descent into trench
-- `"bioluminescent creature deep sea abyss"` — narration about alien life
-- `"pressure crushing metal underwater"` — narration about extreme pressure
-- `"ancient ruins stone torch fire"` — narration about ancient civilizations
+**Good examples (balanced — matches narration but still findable on stock sites):**
+- `"submarine deep ocean dark"` — narration about descent into trench
+- `"deep sea creature bioluminescent"` — narration about alien life
+- `"underwater pressure dark abyss"` — narration about extreme pressure
+- `"ancient ruins stone fire"` — narration about ancient civilizations
+- `"astronaut spacewalk earth orbit"` — narration about space
 
-**Bad examples (too vague — wrong visuals end up in video):**
-- `"ocean water"` ❌ — could be anything
-- `"nature environment dark"` ❌ — meaningless
-- `"interesting underwater scene"` ❌
+**Too vague (wrong visuals):**
+- `"ocean water"` ❌
+- `"dark environment"` ❌
+
+**Too specific (zero stock results):**
+- `"bathymetric measuring device trench"` ❌
+- `"hydraulic pressure testing equipment"` ❌
+
+**Sweet spot:** 3-5 words, descriptive but not technical jargon
 
 - A **Visual Style** description is provided by the user — use it to guide your `search_keywords` and `image_prompt` choices
 - The visual style is a free-text description of what the video should look like, e.g. "divers exploring dark ocean, submarines, sea creatures"
