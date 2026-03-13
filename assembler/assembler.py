@@ -397,59 +397,23 @@ class VideoAssembler:
                 return h * 3600 + m * 60 + s
             return 5.0  # fallback
 
-        durations = [get_duration(p) for p in clip_paths]
-        td = transition_duration
+        # Simple concat — reliable for any number of clips
+        concat_file = output_path + ".concat.txt"
+        with open(concat_file, "w") as f:
+            for path in clip_paths:
+                abs_path = os.path.abspath(path).replace("\\", "/")
+                f.write(f"file '{abs_path}'\n")
 
-        # Short clips (<4s) get near-instant cut (0.05s), long clips get crossfade
-        def transition_dur(i):
-            """Return transition duration — near-zero for short clips, full for long."""
-            if durations[i] >= 4.0 and durations[i+1] >= 4.0:
-                return td  # full crossfade
-            return 0.05  # imperceptible, avoids xfade duration=0 crash
-
-        # Build xfade filter chain
-        n = len(clip_paths)
-        inputs = []
-        for p in clip_paths:
-            inputs += ["-i", p]
-
-        # Build filter: chain xfade for each pair
-        filter_parts = []
-        t = transition_dur(0)
-        offset = durations[0] - t
-        filter_parts.append(f"[0:v][1:v]xfade=transition=fade:duration={t}:offset={offset:.3f}[v01]")
-
-        for i in range(2, n):
-            prev = f"[v{str(i-2).zfill(2)}{str(i-1).zfill(2)}]" if i > 2 else "[v01]"
-            t = transition_dur(i-1)
-            offset += durations[i-1] - t
-            label = f"[v{str(i-1).zfill(2)}{str(i).zfill(2)}]"
-            filter_parts.append(f"{prev}[{i}:v]xfade=transition=fade:duration={t}:offset={offset:.3f}{label}")
-
-        final_label = f"[v{str(n-2).zfill(2)}{str(n-1).zfill(2)}]" if n > 2 else "[v01]"
-        filter_str = ";".join(filter_parts)
-
-        cmd = [
+        result = subprocess.run([
             self._ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
-        ] + inputs + [
-            "-filter_complex", filter_str,
-            "-map", final_label,
+            "-f", "concat", "-safe", "0", "-i", concat_file,
             "-c:v", "libx264", "-preset", "fast", "-pix_fmt", "yuv420p",
             output_path,
-        ]
+        ], capture_output=True, text=True)
+        os.remove(concat_file)
 
-        result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
-            print(f"    Concat error: {result.stderr[:500]}")
-            # Fallback to simple concat
-            concat_file = output_path + ".concat.txt"
-            with open(concat_file, "w") as f:
-                for path in clip_paths:
-                    f.write(f"file '{os.path.abspath(path).replace(chr(92), '/')}'\n")
-            subprocess.run([self._ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
-                           "-f", "concat", "-safe", "0", "-i", concat_file,
-                           "-c", "copy", output_path], capture_output=True)
-            os.remove(concat_file)
+            print(f"    ⚠ Concat error: {result.stderr[:300]}")
 
     def add_subtitles(self, video_path: str, voiceover_path: str, output_path: str):
         """Generate and burn subtitles using Whisper transcription + ASS format."""
