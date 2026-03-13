@@ -334,14 +334,21 @@ class YouTubePipeline:
         video_count = 0
         used_clip_ids = set()  # shared across all scenes to avoid duplicate clips
 
+        # Pre-assign which scenes get video slots — spread evenly across the video
+        if video_target > 0:
+            step = total / video_target
+            video_slots = set(round(step * k) for k in range(video_target))
+        else:
+            video_slots = set()
+
         for i, scene in enumerate(scenes):
             scene_id = scene["scene_id"]
             keywords = scene.get("search_keywords") or " ".join(scene.get("image_prompt", "").split()[:6])
             duration = scene.get("duration", 5.0)
             output_path = os.path.join(output_dir, f"{scene_id}_media")
 
-            # Decide if we should prefer video for this scene
-            prefer_video = video_count < video_target
+            # Prefer video only for pre-assigned evenly-spread slots
+            prefer_video = i in video_slots
 
             result = fetch_scene_media(
                 keywords=keywords,
