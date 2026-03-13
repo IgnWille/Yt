@@ -231,6 +231,18 @@ class VideoAssembler:
         print(f"    {len(mapped)} scenes, range: {min(durations):.1f}s - {max(durations):.1f}s, avg: {sum(durations)/len(durations):.1f}s")
         return mapped
 
+    def _trim_stock_video(self, src: str, dest: str, duration: float):
+        """Trim and scale a stock video clip to the required duration."""
+        subprocess.run([
+            self._ffmpeg, "-y",
+            "-i", src,
+            "-t", str(duration),
+            "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+            "-an", "-r", "30",
+            dest,
+        ], capture_output=True, check=True)
+
     def generate_scene_clip(
         self,
         scene: dict,
@@ -601,11 +613,14 @@ class VideoAssembler:
             print(f"    Audio duration: {duration:.1f}s")
 
             # Step 2: Distribute scenes evenly
-            # Filter to scenes that have images
+            # Filter to scenes that have images or stock video
             available_scenes = []
             for scene in scenes:
+                has_video = scene.get("media_type") == "video" and scene.get("media_path") and os.path.exists(scene["media_path"])
+                has_photo = scene.get("media_type") == "photo" and scene.get("media_path") and os.path.exists(scene["media_path"])
                 img_path = os.path.join(image_dir, f"{scene['scene_id']}.png")
-                if os.path.exists(img_path) and os.path.getsize(img_path) > 1000:
+                has_ai = os.path.exists(img_path) and os.path.getsize(img_path) > 1000
+                if has_video or has_photo or has_ai:
                     available_scenes.append(scene)
 
             if not available_scenes:
@@ -614,14 +629,23 @@ class VideoAssembler:
             mapped = self.distribute_scenes(available_scenes, duration)
 
             # Step 3: Generate scene clips
-            print(f"[3/6] Generating {len(mapped)} scene clips...")
+            video_count = sum(1 for s in mapped if s.get("media_type") == "video")
+            print(f"[3/6] Generating {len(mapped)} scene clips ({video_count} stock videos, {len(mapped)-video_count} images)...")
             clip_paths = []
             for i, scene in enumerate(mapped):
-                img_path = os.path.join(image_dir, f"{scene['scene_id']}.png")
                 clip_path = os.path.join(tmpdir, f"clip_{i:04d}.mp4")
 
                 try:
-                    self.generate_scene_clip(scene, img_path, clip_path)
+                    # Use stock video clip directly if available
+                    if scene.get("media_type") == "video" and scene.get("media_path") and os.path.exists(scene["media_path"]):
+                        self._trim_stock_video(scene["media_path"], clip_path, scene["duration"])
+                    elif scene.get("media_type") == "photo" and scene.get("media_path") and os.path.exists(scene["media_path"]):
+                        # Use stock photo with Ken Burns
+                        self.generate_scene_clip(scene, scene["media_path"], clip_path)
+                    else:
+                        # Fallback to AI image
+                        img_path = os.path.join(image_dir, f"{scene['scene_id']}.png")
+                        self.generate_scene_clip(scene, img_path, clip_path)
                     clip_paths.append(clip_path)
                     if (i + 1) % 10 == 0:
                         print(f"    Generated {i + 1}/{len(mapped)} clips...")
