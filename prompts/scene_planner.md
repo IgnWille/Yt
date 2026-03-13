@@ -22,12 +22,25 @@ Return a JSON array of scenes:
 ```
 
 ### Search Keywords Rules
-- `search_keywords` must be **concrete and specific** — things a camera can film
-- Focus on the physical subject of the scene, not abstract concepts
-- Good: `"frankincense resin burning stone bowl"`, `"olive branch close up sunlight"`, `"garlic bulbs wooden table"`
-- Bad: `"healing properties"`, `"ancient wisdom"`, `"biblical medicine"`
-- Match the FOCUS hint provided: if focus=objects → prioritize objects/nature; if focus=environments → wide scenes
-- Max 6 words, no punctuation
+- `search_keywords` must be **simple, visual, and stock-friendly** — words that Pexels/Pixabay users would search for
+- Think like a stock photographer: what would the title of this photo/video be?
+- Use BROAD, COMMON words that return lots of results — not technical jargon
+- Max 4 words, no punctuation, no quotes
+
+**Good examples:**
+- `"ocean underwater dark deep"` (not "bathymetric measuring device ocean trench")
+- `"submarine underwater exploration"` (not "deepsea challenger submersible descending")
+- `"night sky stars galaxy"` (not "astronomical observation stellar phenomena")
+- `"mountain snow aerial wide"` (not "elevation comparison topographical survey")
+- `"fire flames burning dark"` (not "combustion reaction thermal energy")
+
+**Bad examples (too specific/technical — zero results on stock sites):**
+- `"pressure gauge instrument deep ocean"` ❌
+- `"hydraulic testing equipment gauges"` ❌
+- `"light meter underwater darkness"` ❌
+
+**Rule:** If a non-expert wouldn't use these exact words to search Google Images, simplify them.
+- Match the FOCUS hint provided: if focus=environments → wide scenic shots; if focus=objects → close-up items
 
 ## Rules
 
