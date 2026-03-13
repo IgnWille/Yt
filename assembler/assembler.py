@@ -612,7 +612,9 @@ class VideoAssembler:
             duration = self.get_audio_duration(voiceover_path)
             print(f"    Audio duration: {duration:.1f}s")
 
-            # Step 2: Distribute scenes evenly
+            # Step 2: Analyze speech timing with Whisper
+            words = self.analyze_speech(voiceover_path)
+
             # Filter to scenes that have images or stock video
             available_scenes = []
             for scene in scenes:
@@ -626,7 +628,7 @@ class VideoAssembler:
             if not available_scenes:
                 raise RuntimeError("No valid images found!")
 
-            mapped = self.distribute_scenes(available_scenes, duration)
+            mapped = self.distribute_scenes_smart(available_scenes, duration, words)
 
             # Step 3: Generate scene clips
             video_count = sum(1 for s in mapped if s.get("media_type") == "video")
