@@ -45,13 +45,12 @@ class VideoAssembler:
         try:
             import imageio_ffmpeg
             self._ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-            self._ffprobe = self._ffmpeg.replace(self._ffmpeg, self._ffprobe)
-            # ffprobe may not exist alongside imageio_ffmpeg — fallback to ffmpeg for duration
+            self._ffprobe = self._ffmpeg  # ffprobe not bundled, reuse ffmpeg for duration parsing
         except ImportError:
             try:
-                subprocess.run([self._ffmpeg, "-version"], capture_output=True, check=True)
-                self._ffmpeg = self._ffmpeg
-                self._ffprobe = self._ffprobe
+                subprocess.run(["ffmpeg", "-version"], capture_output=True, check=True)
+                self._ffmpeg = "ffmpeg"
+                self._ffprobe = "ffprobe"
             except FileNotFoundError:
                 raise RuntimeError("FFmpeg not found. Install it: https://ffmpeg.org/download.html")
 
