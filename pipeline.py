@@ -496,12 +496,15 @@ class YouTubePipeline:
                     # Stock video: already trimmed/scaled, use directly
                     import shutil as _shutil
                     _shutil.copy(media_path, clip)
+                    if i < 3: print(f"    [debug] Scene {scene['scene_id']}: STOCK VIDEO {media_path[-40:]}")
                 elif media_type == "photo" and media_path and os.path.exists(media_path):
                     # Stock photo: apply Ken Burns same as AI image
                     assembler.generate_scene_clip(scene, media_path, clip)
+                    if i < 3: print(f"    [debug] Scene {scene['scene_id']}: STOCK PHOTO {media_path[-40:]}")
                 else:
                     # AI generated image
                     img = os.path.join(image_dir, f"{scene['scene_id']}.png")
+                    if i < 3: print(f"    [debug] Scene {scene['scene_id']}: AI IMAGE (media_type={media_type}, path_exists={os.path.exists(media_path) if media_path else 'no_path'})")
                     assembler.generate_scene_clip(scene, img, clip)
                 clips.append(clip)
                 if (i + 1) % 10 == 0:
