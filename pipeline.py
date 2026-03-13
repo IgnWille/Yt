@@ -144,7 +144,7 @@ class YouTubePipeline:
         system = self._load_prompt("scene_planner")
         script_text = json.dumps(script["script"], indent=2)
         focus = os.getenv("VISUAL_FOCUS", "objects")
-        user = f"Visual focus: {focus}\n\nScript sections:\n{script_text}"
+        user = f"Visual Style: {focus}\n\nScript sections:\n{script_text}"
 
         raw = self._call_claude(system, user, max_tokens=16000)
         scenes = self._extract_json(raw)
@@ -646,13 +646,13 @@ if __name__ == "__main__":
 
     image_style = input("\nImage style (leave blank to skip):\n> ").strip()
 
-    valid_focuses = ("objects", "environments", "people", "animals", "space", "underwater", "architecture", "nature", "technology", "history")
-    print("\nVisual focus options: " + " / ".join(valid_focuses))
-    print("You can combine up to 2, e.g: environments, underwater")
-    focus_input = input("> ").strip().lower()
-    # Support combinations like "environments, underwater"
-    parts = [p.strip() for p in focus_input.replace(",", " ").split() if p.strip() in valid_focuses]
-    focus = ", ".join(parts) if parts else "objects"
+    print("\nVisual style — describe what you want the video to look like:")
+    print("Examples: 'divers exploring dark ocean, submarines, sea creatures'")
+    print("          'ancient ruins, torches, stone carvings, desert landscapes'")
+    print("          'dark forest, wolves, moonlight, fog'")
+    print("Leave blank for auto (Claude decides based on topic)")
+    focus_input = input("> ").strip()
+    focus = focus_input if focus_input else "auto — match the topic visually"
 
     video_pct_input = input("\nTarget % of scenes as video clips (0-100, default: 50):\n> ").strip()
     video_pct = int(video_pct_input) if video_pct_input.isdigit() else 50

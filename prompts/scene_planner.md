@@ -40,18 +40,11 @@ Return a JSON array of scenes:
 - `"light meter underwater darkness"` ❌
 
 **Rule:** If a non-expert wouldn't use these exact words to search Google Images, simplify them.
-- Match the FOCUS hint provided:
-  - `objects` → close-ups of physical items, textures, details
-  - `environments` → wide scenic shots, landscapes, locations
-  - `people` → humans, crowds, faces, hands, body language
-  - `animals` → wildlife, sea creatures, insects, birds
-  - `space` → stars, galaxies, planets, cosmos, nebula
-  - `underwater` → ocean, sea life, coral, deep water, submarines
-  - `architecture` → buildings, ruins, interiors, cities
-  - `nature` → forests, mountains, rivers, weather, plants
-  - `technology` → machines, screens, circuits, robots, labs
-  - `history` → ancient artifacts, old documents, historical sites
-  - If multiple focuses given, mix them proportionally across scenes
+- A **Visual Style** description is provided by the user — use it to guide your `search_keywords` and `image_prompt` choices
+- The visual style is a free-text description of what the video should look like, e.g. "divers exploring dark ocean, submarines, sea creatures"
+- Weave those visual elements into the keywords and image prompts throughout the video
+- If visual style is "auto", choose visuals that best match the topic naturally
+- Always prioritize visuals that are available on stock sites (Pexels/Pixabay)
 
 ## Rules
 
