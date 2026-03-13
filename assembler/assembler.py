@@ -335,20 +335,20 @@ class VideoAssembler:
                 ty = dy * (1 - p) / 2
             elif kb == "pan_left":
                 sx, sy = 1.0, 1.0
-                tx = dx * (1 - min(p * 1.2, 1.0))
+                tx = dx * (1 - p)
                 ty = dy / 2
             elif kb == "pan_right":
                 sx, sy = 1.0, 1.0
-                tx = dx * min(p * 1.2, 1.0)
+                tx = dx * p
                 ty = dy / 2
             elif kb == "pan_up":
                 sx, sy = 1.0, 1.0
                 tx = dx / 2
-                ty = dy * (1 - min(p * 1.2, 1.0))
+                ty = dy * (1 - p)
             elif kb == "pan_down":
                 sx, sy = 1.0, 1.0
                 tx = dx / 2
-                ty = dy * min(p * 1.2, 1.0)
+                ty = dy * p
             else:  # static
                 sx, sy = 1.0, 1.0
                 tx = dx / 2
