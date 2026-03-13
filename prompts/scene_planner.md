@@ -43,6 +43,12 @@ Return a JSON array of scenes:
 
 **Sweet spot:** 3-5 words, descriptive but not technical jargon
 
+**CRITICAL:** Always include a domain/context word that anchors the search to the right world. Without it, Pexels finds random unrelated results.
+- Deep sea video → always include `ocean`, `underwater`, or `deep sea` in keywords
+- Space video → always include `space`, `galaxy`, or `cosmos`
+- History video → always include `ancient`, `historical`, or `ruins`
+- Never use abstract words alone like `pressure`, `crushing`, `dark` without context — Pexels will find random images
+
 - A **Visual Style** description is provided by the user — use it to guide your `search_keywords` and `image_prompt` choices
 - The visual style is a free-text description of what the video should look like, e.g. "divers exploring dark ocean, submarines, sea creatures"
 - Weave those visual elements into the keywords and image prompts throughout the video
