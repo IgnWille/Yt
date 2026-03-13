@@ -128,8 +128,28 @@ class YouTubePipeline:
         # Parse JSON from response
         script = self._extract_json(raw)
         total_words = sum(len(s["text"].split()) for s in script.get("script", []))
-        print(f"    ✅ Script: {len(script.get('script', []))} sections, {total_words} words (~{total_words // 150} min)")
+        print(f"    Script: {len(script.get('script', []))} sections, {total_words} words (~{total_words // 150} min)")
 
+        # If script is too short, ask Claude to expand it
+        target_words = duration_min * 160
+        if total_words < target_words * 0.8:
+            shortage = target_words - total_words
+            print(f"    ⚠ Script too short ({total_words} words, need {target_words}). Expanding...")
+            expand_user = (
+                f"This script is too short. It has {total_words} words but needs at least {target_words} words for a {duration_min}-minute video.\n"
+                f"Add approximately {shortage} more words by expanding EACH section — more detail, more explanation, more storytelling.\n"
+                f"Return the complete expanded script in the same JSON format.\n\n"
+                f"Current script:\n{json.dumps(script, indent=2)}"
+            )
+            raw2 = self._call_claude(system, expand_user, max_tokens=16000)
+            script2 = self._extract_json(raw2)
+            total_words2 = sum(len(s["text"].split()) for s in script2.get("script", []))
+            if total_words2 > total_words:
+                script = script2
+                total_words = total_words2
+                print(f"    Expanded to {total_words} words")
+
+        print(f"    ✅ Script: {len(script.get('script', []))} sections, {total_words} words (~{total_words // 150} min)")
         return script
 
     # =========================================
