@@ -311,15 +311,15 @@ def fetch_scene_media(
         if r:
             return {"type": "video", "path": r}
 
-        # 2. Pexels photo
-        r = _pexels_photo(keywords, duration, photo_dest, cache_dir)
-        if r:
-            return {"type": "photo", "path": r}
-
-        # 3. Pixabay video
+        # 2. Pixabay video
         r = _pixabay_video(keywords, duration, video_dest, cache_dir, scene_index, used_clip_ids)
         if r:
             return {"type": "video", "path": r}
+
+        # 3. Pexels photo
+        r = _pexels_photo(keywords, duration, photo_dest, cache_dir)
+        if r:
+            return {"type": "photo", "path": r}
 
         # 4. Pixabay photo
         r = _pixabay_photo(keywords, duration, photo_dest, cache_dir)
