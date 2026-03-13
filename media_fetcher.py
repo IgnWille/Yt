@@ -23,6 +23,7 @@ Usage:
 import os
 import requests
 import subprocess
+import imageio_ffmpeg
 from pathlib import Path
 
 
@@ -52,7 +53,7 @@ def _download(url: str, dest: str, timeout: int = 60) -> str:
 
 def _video_duration(path: str) -> float:
     r = subprocess.run(
-        ["ffprobe", "-v", "quiet", "-show_entries", "format=duration",
+        [imageio_ffmpeg.get_ffmpeg_exe().replace("ffmpeg", "ffprobe"), "-v", "quiet", "-show_entries", "format=duration",
          "-of", "default=noprint_wrappers=1:nokey=1", path],
         capture_output=True, text=True,
     )
@@ -65,7 +66,7 @@ def _video_duration(path: str) -> float:
 def _trim_and_scale_video(src: str, dest: str, duration: float, start: float = 2.0) -> str:
     """Trim to `duration` seconds starting at `start` and scale/crop to 1920x1080."""
     subprocess.run([
-        "ffmpeg", "-y",
+        imageio_ffmpeg.get_ffmpeg_exe(), "-y",
         "-ss", str(start), "-i", src,
         "-t", str(duration),
         "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080",
@@ -90,7 +91,7 @@ def _pick_start_offset(clip_duration: float, scene_duration: float, scene_index:
 def _photo_to_clip(src: str, dest: str, duration: float) -> str:
     """Convert a still photo to a video clip (no Ken Burns — assembler handles that)."""
     subprocess.run([
-        "ffmpeg", "-y",
+        imageio_ffmpeg.get_ffmpeg_exe(), "-y",
         "-loop", "1", "-i", src,
         "-t", str(duration),
         "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080",

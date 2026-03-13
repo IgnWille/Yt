@@ -268,9 +268,10 @@ class YouTubePipeline:
                     abs_p = os.path.abspath(p).replace("\\", "/")
                     f.write(f"file '{abs_p}'\n")
 
-            import subprocess
+            import subprocess, imageio_ffmpeg
+            _ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
             subprocess.run([
-                "ffmpeg", "-y",
+                _ffmpeg, "-y",
                 "-f", "concat", "-safe", "0",
                 "-i", concat_file,
                 "-c:a", "libmp3lame", "-b:a", "192k",

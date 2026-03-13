@@ -43,20 +43,31 @@ class VideoAssembler:
 
     def _check_ffmpeg(self):
         try:
-            subprocess.run(["ffmpeg", "-version"], capture_output=True, check=True)
-        except FileNotFoundError:
-            raise RuntimeError("FFmpeg not found. Install it: https://ffmpeg.org/download.html")
+            import imageio_ffmpeg
+            self._ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+            self._ffprobe = self._ffmpeg.replace(self._ffmpeg, self._ffprobe)
+            # ffprobe may not exist alongside imageio_ffmpeg — fallback to ffmpeg for duration
+        except ImportError:
+            try:
+                subprocess.run([self._ffmpeg, "-version"], capture_output=True, check=True)
+                self._ffmpeg = self._ffmpeg
+                self._ffprobe = self._ffprobe
+            except FileNotFoundError:
+                raise RuntimeError("FFmpeg not found. Install it: https://ffmpeg.org/download.html")
 
     def get_audio_duration(self, audio_path: str) -> float:
-        """Get audio duration in seconds using ffprobe."""
+        """Get audio duration in seconds using ffmpeg (works without ffprobe)."""
         cmd = [
-            "ffprobe", "-v", "quiet",
-            "-show_entries", "format=duration",
-            "-of", "default=noprint_wrappers=1:nokey=1",
-            audio_path,
+            self._ffmpeg, "-i", audio_path,
         ]
         result = subprocess.run(cmd, capture_output=True, text=True)
-        return float(result.stdout.strip())
+        # Parse duration from stderr: "Duration: HH:MM:SS.ms"
+        import re
+        match = re.search(r"Duration:\s*(\d+):(\d+):([\d.]+)", result.stderr)
+        if match:
+            h, m, s = int(match.group(1)), int(match.group(2)), float(match.group(3))
+            return h * 3600 + m * 60 + s
+        return 0.0
 
     def distribute_scenes(self, scenes: list[dict], audio_duration: float) -> list[dict]:
         """
@@ -335,7 +346,7 @@ class VideoAssembler:
             return img.transform((W, H), Image.AFFINE, (sx, 0, tx, 0, sy, ty), Image.BILINEAR)
 
         cmd = [
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            self._ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
             "-f", "rawvideo",
             "-vcodec", "rawvideo",
             "-s", f"{W}x{H}",
@@ -368,7 +379,7 @@ class VideoAssembler:
 
         # Get duration of each clip
         def get_duration(path):
-            cmd = ["ffprobe", "-v", "quiet", "-show_entries", "format=duration",
+            cmd = [self._ffprobe, "-v", "quiet", "-show_entries", "format=duration",
                    "-of", "default=noprint_wrappers=1:nokey=1", path]
             result = subprocess.run(cmd, capture_output=True, text=True)
             return float(result.stdout.strip())
@@ -406,7 +417,7 @@ class VideoAssembler:
         filter_str = ";".join(filter_parts)
 
         cmd = [
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            self._ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
         ] + inputs + [
             "-filter_complex", filter_str,
             "-map", final_label,
@@ -422,7 +433,7 @@ class VideoAssembler:
             with open(concat_file, "w") as f:
                 for path in clip_paths:
                     f.write(f"file '{os.path.abspath(path).replace(chr(92), '/')}'\n")
-            subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            subprocess.run([self._ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
                            "-f", "concat", "-safe", "0", "-i", concat_file,
                            "-c", "copy", output_path], capture_output=True)
             os.remove(concat_file)
@@ -487,7 +498,7 @@ class VideoAssembler:
         ass_safe = ass_path.replace("\\", "/").replace(":", "\\:")
 
         cmd = [
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            self._ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
             "-i", video_path,
             "-vf", f"ass='{ass_safe}'",
             "-c:v", "libx264",
@@ -534,7 +545,7 @@ class VideoAssembler:
 
         if music_path:
             cmd = [
-                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                self._ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
                 "-i", video_path,
                 "-i", voiceover_path,
                 "-i", music_path,
@@ -551,7 +562,7 @@ class VideoAssembler:
             ]
         else:
             cmd = [
-                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                self._ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
                 "-i", video_path,
                 "-i", voiceover_path,
                 "-filter_complex",
