@@ -482,6 +482,19 @@ class YouTubePipeline:
         video_path = os.path.join(project_dir, "final.mp4")
         self.assemble_video(voiceover_path, scenes, image_dir, video_path, music_path)
 
+        # Step 7: Add background music
+        video_with_music = os.path.join(project_dir, "final_music.mp4")
+        try:
+            from music_selector import pick_track, mix_music
+            print(f"\n{'='*60}")
+            print(f"STEP 7: Adding background music")
+            print(f"{'='*60}")
+            track = pick_track(topic, os.getenv("IMAGE_BASE_STYLE", ""))
+            mix_music(video_path, video_with_music, track)
+            video_path = video_with_music
+        except Exception as e:
+            print(f"  [music] Skipped: {e}")
+
         # Save metadata
         metadata = {
             "topic": topic,
@@ -497,7 +510,7 @@ class YouTubePipeline:
             json.dump(metadata, f, indent=2, ensure_ascii=False)
 
         print(f"\n{'#'*60}")
-        print(f"🎉 PIPELINE COMPLETE!")
+        print(f"PIPELINE COMPLETE!")
         print(f"   Video: {video_path}")
         print(f"   Title: {script.get('title', topic)}")
         print(f"{'#'*60}")
