@@ -40,7 +40,18 @@ Return a JSON array of scenes:
 - `"light meter underwater darkness"` ❌
 
 **Rule:** If a non-expert wouldn't use these exact words to search Google Images, simplify them.
-- Match the FOCUS hint provided: if focus=environments → wide scenic shots; if focus=objects → close-up items
+- Match the FOCUS hint provided:
+  - `objects` → close-ups of physical items, textures, details
+  - `environments` → wide scenic shots, landscapes, locations
+  - `people` → humans, crowds, faces, hands, body language
+  - `animals` → wildlife, sea creatures, insects, birds
+  - `space` → stars, galaxies, planets, cosmos, nebula
+  - `underwater` → ocean, sea life, coral, deep water, submarines
+  - `architecture` → buildings, ruins, interiors, cities
+  - `nature` → forests, mountains, rivers, weather, plants
+  - `technology` → machines, screens, circuits, robots, labs
+  - `history` → ancient artifacts, old documents, historical sites
+  - If multiple focuses given, mix them proportionally across scenes
 
 ## Rules
 

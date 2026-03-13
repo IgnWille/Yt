@@ -646,8 +646,13 @@ if __name__ == "__main__":
 
     image_style = input("\nImage style (leave blank to skip):\n> ").strip()
 
-    focus_input = input("\nVisual focus [objects / environments / people] (default: objects):\n> ").strip().lower()
-    focus = focus_input if focus_input in ("objects", "environments", "people") else "objects"
+    valid_focuses = ("objects", "environments", "people", "animals", "space", "underwater", "architecture", "nature", "technology", "history")
+    print("\nVisual focus options: " + " / ".join(valid_focuses))
+    print("You can combine up to 2, e.g: environments, underwater")
+    focus_input = input("> ").strip().lower()
+    # Support combinations like "environments, underwater"
+    parts = [p.strip() for p in focus_input.replace(",", " ").split() if p.strip() in valid_focuses]
+    focus = ", ".join(parts) if parts else "objects"
 
     video_pct_input = input("\nTarget % of scenes as video clips (0-100, default: 50):\n> ").strip()
     video_pct = int(video_pct_input) if video_pct_input.isdigit() else 50
