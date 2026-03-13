@@ -22,29 +22,25 @@ Return a JSON array of scenes:
 ```
 
 ### Search Keywords Rules
-- `search_keywords` must be **simple, visual, and stock-friendly** — words that Pexels/Pixabay users would search for
-- Think like a stock photographer: what would the title of this photo/video be?
-- Use BROAD, COMMON words that return lots of results — not technical jargon
-- Max 4 words, no punctuation, no quotes
+- `search_keywords` should **precisely match what's being said in the narration** — the goal is the right visual for the right moment
+- Don't worry about being too specific — if stock media doesn't find a match, AI image generation handles it automatically
+- Max 5 words, no punctuation, no quotes
 
-**Good examples:**
-- `"ocean underwater dark deep"` (not "bathymetric measuring device ocean trench")
-- `"submarine underwater exploration"` (not "deepsea challenger submersible descending")
-- `"night sky stars galaxy"` (not "astronomical observation stellar phenomena")
-- `"mountain snow aerial wide"` (not "elevation comparison topographical survey")
-- `"fire flames burning dark"` (not "combustion reaction thermal energy")
+**Good examples (precise, matches narration):**
+- `"submarine descending deep ocean darkness"` — narration about descent into trench
+- `"bioluminescent creature deep sea abyss"` — narration about alien life
+- `"pressure crushing metal underwater"` — narration about extreme pressure
+- `"ancient ruins stone torch fire"` — narration about ancient civilizations
 
-**Bad examples (too specific/technical — zero results on stock sites):**
-- `"pressure gauge instrument deep ocean"` ❌
-- `"hydraulic testing equipment gauges"` ❌
-- `"light meter underwater darkness"` ❌
+**Bad examples (too vague — wrong visuals end up in video):**
+- `"ocean water"` ❌ — could be anything
+- `"nature environment dark"` ❌ — meaningless
+- `"interesting underwater scene"` ❌
 
-**Rule:** If a non-expert wouldn't use these exact words to search Google Images, simplify them.
 - A **Visual Style** description is provided by the user — use it to guide your `search_keywords` and `image_prompt` choices
 - The visual style is a free-text description of what the video should look like, e.g. "divers exploring dark ocean, submarines, sea creatures"
 - Weave those visual elements into the keywords and image prompts throughout the video
 - If visual style is "auto", choose visuals that best match the topic naturally
-- Always prioritize visuals that are available on stock sites (Pexels/Pixabay)
 
 ## Rules
 
