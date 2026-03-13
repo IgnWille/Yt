@@ -20,10 +20,14 @@ load_dotenv("config.env", override=True)
 
 class YouTubePipeline:
     def __init__(self):
+        self.mode = os.getenv("MODE", "prod").lower()  # "dev" = local Kokoro, "prod" = ElevenLabs
         self.anthropic_key = os.getenv("ANTHROPIC_API_KEY")
         self.elevenlabs_key = os.getenv("ELEVENLABS_API_KEY")
         self.elevenlabs_voice = os.getenv("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")
         self.elevenlabs_model = os.getenv("ELEVENLABS_MODEL", "eleven_multilingual_v2")
+        self.kokoro_model = os.getenv("KOKORO_MODEL", "kokoro-v1.0.int8.onnx")
+        self.kokoro_voices = os.getenv("KOKORO_VOICES", "voices-v1.0.bin")
+        self.kokoro_voice = os.getenv("KOKORO_VOICE", "am_michael")
         self.fal_key = os.getenv("FAL_KEY")
         self.fal_model = os.getenv("FAL_MODEL", "fal-ai/flux/schnell")
         self.brave_key = os.getenv("BRAVE_API_KEY")
@@ -154,15 +158,65 @@ class YouTubePipeline:
     # Step 4: Generate Voiceover
     # =========================================
     def generate_voiceover(self, script: dict, output_path: str) -> str:
-        """Generate voiceover audio from script using ElevenLabs."""
+        """Generate voiceover audio. Uses Kokoro (local) in dev mode, ElevenLabs in prod."""
         print(f"\n{'='*60}")
-        print(f"🎙️ STEP 4: Generating voiceover")
+        print(f"🎙️ STEP 4: Generating voiceover ({self.mode.upper()} mode)")
         print(f"{'='*60}")
 
-        # Combine all script text
         full_text = " ".join(s["text"] for s in script["script"])
         print(f"    Text length: {len(full_text)} characters")
 
+        if self.mode == "dev":
+            return self._generate_voiceover_kokoro(full_text, output_path)
+        else:
+            return self._generate_voiceover_elevenlabs(full_text, output_path)
+
+    def _generate_voiceover_kokoro(self, full_text: str, output_path: str) -> str:
+        """Generate voiceover using local Kokoro ONNX (free, runs on GPU/CPU)."""
+        import soundfile as sf
+        import numpy as np
+        from kokoro_onnx import Kokoro
+
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        model_path = os.path.join(script_dir, self.kokoro_model)
+        voices_path = os.path.join(script_dir, self.kokoro_voices)
+
+        print(f"    Voice: {self.kokoro_voice} (Kokoro local)")
+        kokoro = Kokoro(model_path, voices_path)
+
+        # Kokoro works best with chunks ~500 chars
+        chunks = self._chunk_text(full_text, max_chars=500)
+        print(f"    Split into {len(chunks)} chunks")
+
+        all_samples = []
+        sample_rate = None
+        for i, chunk in enumerate(chunks):
+            print(f"    Generating chunk {i + 1}/{len(chunks)}...")
+            samples, sr = kokoro.create(chunk, voice=self.kokoro_voice, speed=1.0, lang="en-us")
+            all_samples.append(samples)
+            sample_rate = sr
+
+        # Concatenate all chunks
+        combined = np.concatenate(all_samples)
+
+        # Save as WAV first, then convert to MP3 with FFmpeg
+        wav_path = output_path + ".tmp.wav"
+        sf.write(wav_path, combined, sample_rate)
+
+        import subprocess
+        subprocess.run([
+            "ffmpeg", "-y", "-i", wav_path,
+            "-c:a", "libmp3lame", "-b:a", "192k",
+            output_path,
+        ], capture_output=True, check=True)
+        os.remove(wav_path)
+
+        size_mb = os.path.getsize(output_path) / (1024 * 1024)
+        print(f"    ✅ Voiceover saved: {output_path} ({size_mb:.1f} MB)")
+        return output_path
+
+    def _generate_voiceover_elevenlabs(self, full_text: str, output_path: str) -> str:
+        """Generate voiceover using ElevenLabs API."""
         # ElevenLabs has a 5000 char limit per request — chunk it
         chunks = self._chunk_text(full_text, max_chars=4500)
         print(f"    Split into {len(chunks)} chunks")
@@ -193,7 +247,6 @@ class YouTubePipeline:
                 f.write(resp.content)
             audio_parts.append(part_path)
 
-            # Rate limit
             if i < len(chunks) - 1:
                 time.sleep(1)
 
@@ -204,7 +257,6 @@ class YouTubePipeline:
             concat_file = output_path + ".concat.txt"
             with open(concat_file, "w") as f:
                 for p in audio_parts:
-                    # Use absolute path to avoid ffmpeg relative path issues
                     abs_p = os.path.abspath(p).replace("\\", "/")
                     f.write(f"file '{abs_p}'\n")
 
@@ -217,7 +269,6 @@ class YouTubePipeline:
                 output_path,
             ], capture_output=True, check=True)
 
-            # Cleanup
             os.remove(concat_file)
             for p in audio_parts:
                 os.remove(p)
