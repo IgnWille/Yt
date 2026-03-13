@@ -376,12 +376,14 @@ class VideoAssembler:
             shutil.copy(clip_paths[0], output_path)
             return
 
-        # Get duration of each clip
+        # Get duration of each clip using ffmpeg stderr parsing (no ffprobe needed)
         def get_duration(path):
-            cmd = [self._ffprobe, "-v", "quiet", "-show_entries", "format=duration",
-                   "-of", "default=noprint_wrappers=1:nokey=1", path]
-            result = subprocess.run(cmd, capture_output=True, text=True)
-            return float(result.stdout.strip())
+            result = subprocess.run([self._ffmpeg, "-i", path], capture_output=True, text=True)
+            match = re.search(r"Duration:\s*(\d+):(\d+):([\d.]+)", result.stderr)
+            if match:
+                h, m, s = int(match.group(1)), int(match.group(2)), float(match.group(3))
+                return h * 3600 + m * 60 + s
+            return 5.0  # fallback
 
         durations = [get_duration(p) for p in clip_paths]
         td = transition_duration

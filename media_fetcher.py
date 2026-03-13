@@ -53,14 +53,15 @@ def _download(url: str, dest: str, timeout: int = 60) -> str:
 
 def _video_duration(path: str) -> float:
     r = subprocess.run(
-        [imageio_ffmpeg.get_ffmpeg_exe().replace("ffmpeg", "ffprobe"), "-v", "quiet", "-show_entries", "format=duration",
-         "-of", "default=noprint_wrappers=1:nokey=1", path],
+        [imageio_ffmpeg.get_ffmpeg_exe(), "-i", path],
         capture_output=True, text=True,
     )
-    try:
-        return float(r.stdout.strip())
-    except ValueError:
-        return 0.0
+    import re
+    match = re.search(r"Duration:\s*(\d+):(\d+):([\d.]+)", r.stderr)
+    if match:
+        h, m, s = int(match.group(1)), int(match.group(2)), float(match.group(3))
+        return h * 3600 + m * 60 + s
+    return 0.0
 
 
 def _trim_and_scale_video(src: str, dest: str, duration: float, start: float = 2.0) -> str:
