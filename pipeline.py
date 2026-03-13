@@ -117,9 +117,10 @@ class YouTubePipeline:
             )
         else:
             system = self._load_prompt("scriptwriter")
+            target_words = duration_min * 160
             user = (
                 f"Topic: {topic}\n"
-                f"Target Duration: {duration_min} minutes\n\n"
+                f"Target Duration: {duration_min} minutes (minimum {target_words} words of narration)\n\n"
                 f"Research Brief:\n{research_brief}"
             )
         raw = self._call_claude(system, user, max_tokens=16000)

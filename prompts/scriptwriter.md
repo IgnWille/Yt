@@ -51,7 +51,8 @@ Return a JSON object:
 - **First 60 seconds** — Must be irresistible. No slow buildup. Start strong.
 - Vary sentence rhythm — short/short/long creates natural tension and release
 - ~130-150 words per minute for narration
-- Target: ~650 words for 5 min, ~1300 for 10 min, ~5200 for 40 min
+- Target: ~800 words for 5 min, ~1600 for 10 min, ~6500 for 40 min
+- **IMPORTANT: Always write AT LEAST the target word count. Never write less. A 5-min video needs a minimum 800 words of narration text.**
 
 ### Visual Notes
 - Be specific: "Close-up of worn leather boots crunching through autumn leaves, dim forest light, muted greens and browns"
