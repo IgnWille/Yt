@@ -34,7 +34,16 @@ def pick_track(topic: str, style: str = "") -> str:
     if not tracks:
         raise FileNotFoundError(f"No music files found in {MUSIC_DIR}")
 
-    track_list = "\n".join(f"- {t}" for t in tracks)
+    # Load descriptions if available
+    library_json = os.path.join(MUSIC_DIR, "library.json")
+    descriptions = {}
+    if os.path.exists(library_json):
+        with open(library_json, encoding="utf-8") as f:
+            descriptions = json.load(f)
+
+    track_list = "\n".join(
+        f"- {t}: {descriptions.get(t, 'no description')}" for t in tracks
+    )
 
     response = client.messages.create(
         model="claude-sonnet-4-20250514",
