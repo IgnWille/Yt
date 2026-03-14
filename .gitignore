@@ -21,3 +21,20 @@ env/
 # Temp files
 *.tmp
 *.log
+
+# Debug files
+debug_*.py
+debug_output/
+debug_output2/
+
+# Voice test files
+voice_test_*.wav
+test_voices.py
+test_eq.py
+
+# Kokoro model files (large, download separately)
+kokoro-v1.0.int8.onnx
+voices-v1.0.bin
+
+# Misc test outputs
+test_kokoro*.wav
