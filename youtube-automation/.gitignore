@@ -1,0 +1,96 @@
+# ================================
+# CONFIG & SECRETS
+# ================================
+config.env
+config*.env
+
+# ================================
+# BINARY / MEDIA FILES
+# ================================
+# Audio
+*.wav
+*.mp3
+*.aac
+*.ogg
+*.flac
+*.m4a
+
+# Video
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+
+# Images
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+*.tiff
+
+# Model weights
+*.pth
+*.onnx
+*.bin
+*.safetensors
+
+# ================================
+# OUTPUT & GENERATED CONTENT
+# ================================
+output/
+debug_output/
+debug_output2/
+test_media_cache/
+f5_chunks/
+
+# ================================
+# PYTHON
+# ================================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# ================================
+# LOGS & TEMP
+# ================================
+*.log
+*.tmp
+run_log.txt
+pipeline_debug.log
+pipeline_out.log
+indextts_install.log
+
+# ================================
+# TEST FILES (one-off scripts)
+# ================================
+test_*.py
+test_*.txt
+test2_*.txt
+debug_concat.txt
+
+# ================================
+# LARGE LOCAL DIRS
+# ================================
+index-tts/
+mushroom-channel/
+niches/
+fonts/
+music/
+
+# ================================
+# MISC
+# ================================
+*.zip
+*.woff2
+*.ttf
+progress.html
